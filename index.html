@@ -57,6 +57,7 @@ h1{margin:0;font-size:clamp(60px,19vw,116px);line-height:1;font-weight:400;color
 .box p{margin:0 0 10px}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0,#ffffff00 75%)}
 #cue{position:absolute;left:50%;top:50%;width:270px;height:270px;margin:-135px;border-radius:50%;border:15px solid #ffd21f;box-shadow:0 0 0 4px #5a3500,inset 0 0 0 4px #5a3500,0 0 46px 14px #ffc400cc,inset 0 0 34px 6px #ffc400aa;opacity:0}
+#cue2{position:absolute;left:50%;top:50%;width:108px;height:108px;margin:-54px;border-radius:50%;border:7px solid #fff;background:#ffd21f2e;box-shadow:0 0 0 3px #5a3500,inset 0 0 0 3px #5a3500;opacity:0}
 #cue.red{border-color:#ff2a1a;box-shadow:0 0 0 4px #4a0000,inset 0 0 0 4px #4a0000,0 0 46px 14px #ff2a1acc,inset 0 0 34px 6px #ff2a1a99}
 #sign{position:absolute;left:50%;top:172px;transform:translateX(-50%);display:none;align-items:center;gap:14px;padding:4px 22px 8px;border-radius:18px;background:#d3140a;border:5px solid #fff;color:#fff;font-size:54px;line-height:1.1;white-space:nowrap;box-shadow:0 0 0 5px #5a0000,0 0 44px 12px #ff2a1a}
 #sign small{display:block;font-size:19px;line-height:1.2;text-align:center}#sign svg{width:34px;height:48px;animation:nud .28s infinite alternate}#sign svg:first-child{transform:scaleX(-1);animation-name:nudl}
@@ -135,11 +136,12 @@ h1{margin:0;font-size:clamp(60px,19vw,116px);line-height:1;font-weight:400;color
     </div>
   </div>
   <div id="stat"></div>
+  <div id="cue2"></div>
   <div id="cue"></div>
   <div id="sign"><svg viewBox="0 0 34 48"><path d="M6 5 28 24 6 43" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg><div>側閃<small>不能格擋</small></div><svg viewBox="0 0 34 48"><path d="M6 5 28 24 6 43" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div id="dot"></div>
   <div id="boss" hidden><span id="bname"></span><div class="bar"><i id="blag"></i><i id="bhp"></i></div><div class="bar post"><i id="bpost"></i></div></div>
-  <div id="tip" role="status" hidden><div class="r"><i></i><u></u></div><div>金色圈圈縮到<b>最小</b>的瞬間，按下<b>「格擋」</b>防禦！<small id="tipk"></small></div></div>
+  <div id="tip" role="status" hidden><div class="r"><i></i><u></u></div><div>金色外圈縮到和<b>白色內圈重疊</b>的瞬間，按下<b>「格擋」</b>防禦！<small id="tipk"></small></div></div>
   <div id="toast" role="status"></div>
   <div id="voteq" role="status" hidden></div>
   <div id="run" aria-hidden="true" hidden><i><svg viewBox="0 0 68 68"><path d="M34 4 62 36H46V64H22V36H6Z" fill="#fff" stroke="#e0140a" stroke-width="6" stroke-linejoin="round"/></svg></i><b>快離開！</b></div>
@@ -645,7 +647,7 @@ const PHP=180;
 let fight=false,php=PHP,guard=false,gHold=false,gst=100,gRest=9,gShown=-1,guardT=9,win=.26,lastG=-9,inv=0,hurt=0,slow=0,flash=0,lock=true,lookT=0,bob=0;
 let best=0,dex={};try{best=+localStorage.getItem('moyu-best')||0;dex=JSON.parse(localStorage.getItem('moyu-dex')||'{}')||{}}catch(e){}
 const save=()=>{try{localStorage.setItem('moyu-best',best);localStorage.setItem('moyu-dex',JSON.stringify(dex))}catch(e){}};
-const SPD=2.1,TZ=ZF+.95;let fly=null,flyY=0;
+const SPD=3,TZ=ZF+.95;let fly=null,flyY=0;
 const P={x:SX,z:SZ,r:PI},KV={x:0,z:0},joy={x:0,y:0},keys={},TS={s:'write',t:5,x:-1.5,z:TZ,tx:-1.5};
 const PM=150;let HPMAX=750,spamT=-9;const B={hp:HPMAX,show:false,st:'',t:0,post:0,cr:0,want:'range',flash:0,pf:0,len:1,again:0,side:1,ang:0};
 function toast(s,t=1.5){$('toast').textContent=s;$('toast').classList.add('on');toastT=t}
@@ -656,7 +658,7 @@ function showFish(){gShown=-1;for(const f of FISH){const m=fishM[f.id];m.setDmg(
 function setT(s,t){TS.s=s;TS.t=t;const e=$('stat'),g=$('edge');const c=s=='warn'?'warn':s=='look'?'look':'';e.className=c;g.className=mode=='play'?c:'';e.textContent=free?'自由玩，盡量鬧':s=='warn'?'老師要轉身了！':s=='look'?'老師在看！坐好！':s=='stun'?'老師被魚打暈了':'老師在寫黑板，快摸';if(s=='warn')sfx.warn();if(s=='look'){sfx.look();expo=0}if(s=='write'){TS.tx=rnd(-2.7,.1);lines=lines%4+1;drawBoard()}}
 function fishBar(){const d=1-gst/100;$('fbite').childNodes.forEach((c,i)=>c.setAttribute('r',15*clamp(d*6-i,0,1)));$('fbody').setAttribute('fill',gst<35?'#ff4a3a':'#ff9a3c');$('fic').setAttribute('aria-label','魚的完整度 '+Math.round(gst)+'%')}
 function ui(){$('fic').hidden=!fight;const f=fight;$('acts').className=f||held?'fight':'';$('hit').hidden=$('heavy').hidden=$('seq').hidden=$('dodge').hidden=!held;$('guard').hidden=$('lock').hidden=$('hpc').hidden=!f;$('stat').hidden=f;$('tcard').hidden=free||f||!!after;$('boss').hidden=!(f&&B.show)}
-function seat(){fixMine();P.x=SX;P.z=SZ;seated=true;yaw=0;pitch=-.04;KV.x=KV.z=0}
+function seat(){fixMine();P.x=SX;P.z=SZ;seated=true;tvK=0;yaw=0;pitch=-.04;KV.x=KV.z=0}
 function start(f,i=0,load=0){audio();bgm(0,.1);clearShots();endCine();hideExtras();stage=f?9:i;equip(stage);setTheme(stage);if(doorO)doorO.g.visible=false;tip(false);B.rh=B.dir=0;B.leap=B.spin=B.both=false;B.hist=[];free=f;mode='play';score=0;time=90;strikes=combo=hits=pets=parries=0;held=null;cur=FISH[0];petP=0;intent=null;stopAtk();caught=0;lines=0;fight=false;php=PHP;guard=gHold=false;gst=100;gRest=9;B.kv=B.pr=B.pend=0;hurt=inv=slow=0;clearShots();fly=dash=null;dashCd=dodged=0;flyY=0;smug=shock=pain=0;stunT=row=wh=0;gUntil=gTry=rowAt=-9;shot.position.y=-9;TS.x=-1.5;TS.z=TZ;Object.assign(B,{hp:HPMAX,show:false,st:'',post:0,q:[],stage:0,pend:0,thr:0,same:0,side:1,p2:false,last:'',n:0});seat();showFish();setT('write',5);add(0);drawLives();ui();resetRoom();kickT=0;$('menu').hidden=$('end').hidden=true;$('hud').hidden=false;if(load){held=cur;seated=false;showFish();enterAfter(true);P.x=TANK[0]-1.15;P.z=TANK[1]+.2;yaw=-2.2;pitch=-.1;toast('從魚缸重新開始',1.8);return}
  time=!f&&stage?60:90;$('time').textContent=time;tlx=TS.x;tlz=TS.z;loadVox(D.id);
  sfx.bell();toast(f?'想怎麼玩都行':'按住摸魚！被抓到就開打',2.6)}
@@ -689,8 +691,10 @@ function volley(){const h=B.hp/HPMAX,q=h>.7?0:h>.35?1:2,L=[['row','col','fan'],[
 function dropShot(i){const s=shots[i];if(s.glow)scene.remove(s.glow);scene.remove(s.lane,s.core,s.m);for(const m of[s.lane,s.core,s.m])m.material.dispose();shots.splice(i,1)}
 // 金色提示：畫面中央金圈縮小、格擋鍵亮金光，命中前 0.12 秒縮到最小並停住，這時按格擋剛好
 const CUE=.38;let cueAt=-9;
-function cue(sec,red){if(clock-cueAt<.1)return;cueAt=clock;$('cue').className=red?'red':'';if(red){tone(620,310,.2,.4,'square');tone(620,310,.2,.3,'square',.1)}else tone(1760,1760,.07,.3,'triangle');if(!red)tone(2640,2640,.12,.26,'triangle',.06);const ms=Math.max(140,sec*1000);
- $('cue').animate([{transform:'scale(1.25)',opacity:.35},{transform:'scale(.3)',opacity:1,offset:red?.89:clamp((ms-120)/(ms*1.12),.2,.8)},{transform:'scale(.3)',opacity:1,offset:.92},{transform:'scale(.42)',opacity:0}],{duration:ms*1.12,easing:'linear'});
+function cue(sec,red){if(clock-cueAt<.1)return;cueAt=clock;$('cue').className=red?'red':'';if(red){tone(620,310,.2,.4,'square');tone(620,310,.2,.3,'square',.1)}else tone(1760,1760,.07,.3,'triangle');if(!red)tone(2640,2640,.12,.26,'triangle',.06);const ms=Math.max(140,sec*1000),of=clamp((ms-120)/(ms*1.12),.2,.8);
+ // 內圈固定不動，外圈縮到和它重疊就是完美格擋的時機（紅光不能擋，所以沒有內圈）
+ $('cue2').getAnimations().forEach(a=>a.cancel());if(!red)$('cue2').animate([{opacity:.95,background:'#ffd21f2e',transform:'scale(1)'},{opacity:1,background:'#ffd21f2e',transform:'scale(1)',offset:of-.01},{opacity:1,background:'#fff3b0e6',transform:'scale(1.1)',offset:of},{opacity:1,background:'#ffd21f99',transform:'scale(1)',offset:.92},{opacity:0,background:'#ffd21f00',transform:'scale(1.25)'}],{duration:ms*1.12,easing:'linear'});
+ $('cue').animate([{transform:'scale(1.25)',opacity:.35},{transform:'scale(.4)',opacity:1,offset:red?.89:of},{transform:'scale(.4)',opacity:1,offset:.92},{transform:'scale(.52)',opacity:0}],{duration:ms*1.12,easing:'linear'});
  if(!red)$('guard').animate([{background:'#ffd21f',color:'#3a2200',transform:'scale(1.22)',boxShadow:'0 0 0 9px #ffd21f88,0 0 42px 18px #ffc400'},{background:'#ffd21f',color:'#3a2200',transform:'scale(1.06)',boxShadow:'0 0 0 5px #ffd21f88,0 0 30px 10px #ffc400',offset:.85},{transform:'scale(1)'}],{duration:ms*1.15})}
 function gild(s){s.gold=1;s.m.material.color.set('#ffc400');s.m.material.emissive.set('#ffb000');s.m.material.emissiveIntensity=1.6;s.m.scale.multiplyScalar(1.3);for(const m of[s.lane,s.core])m.material.color.set('#ffc81e');s.lane.material.opacity=.75;s.core.material.opacity=1;const g=new T.Sprite(gildM);g.scale.setScalar(1.15);s.glow=g;scene.add(g)}
 function dust(p,n=5,c='#ffffff'){for(let i=0;i<n;i++)pop('●',c,[p.x,p.y,p.z],.09,[rnd(-1.6,1.6),rnd(0,2),rnd(-1.6,1.6)],.45)}
@@ -902,7 +906,7 @@ function evade(){if(clock-dashAt>.42||evAt==dashAt)return;evAt=dashAt;dodged++;s
 function pressGuard(){gHold=true; // 按下的瞬間是完美格擋判定，之後持續按著就是普通防禦
  if(mode=='play'&&fight&&B.st=='intro')B.t=Math.min(B.t,.5); // 看懂了，按格擋就提早開打
  if(mode!='play'||fly||lev||cineT>0||!fight||dash||(stunT>0&&!B.chain)||clock<gUntil)return;if(gbT>0){pop('✕','#ff6a4a',eye(.9),.1,[0,.2,0],.3);return}
- wh=clock-gTry<1.1?wh+1:0;gTry=clock;win=[.18,.07,0][Math.min(wh,2)];guardT=0;gUntil=clock+win+.24;if(wh>1){spamT=clock+.4;gst=Math.max(4,gst-7);gRest=0;toast('亂按沒用，看金圈！',.7)}stopAtk();sfx.guard()}
+ wh=clock-gTry<1.1?wh+1:0;gTry=clock;win=[.18,.07,0][Math.min(wh,2)];guardT=0;gUntil=clock+win+.24;if(wh>1){spamT=clock+.4;gst=Math.max(4,gst-7);gRest=0;toast('亂按沒用，等兩圈重疊！',.7)}stopAtk();sfx.guard()}
 function target(all){let b=9,r=null;for(const k of [tea,...mobs,...kids]){if(k.down>0||(k==tea&&after)||k.st=='up'||(k==tea&&fight&&B.st=='hop')||(k==tea&&(TS.s=='stun'&&!fight||B.st=='dead')))continue;const p=k.g.position,dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz),c=(-dx*Math.sin(yaw)-dz*Math.cos(yaw))/(d||1);if(d>1.5+held.len*.6+(all?.5:atk&&atk.fin?.4:0)||(c<.4&&!all))continue;const w=d-c*1.5-(k==tea&&fight?3:k.mob?3.2:0);if(w<b){b=w;r={k,x:p.x,z:p.z}}}return r}
 function strike(){const A=atk;meFx(A);if(A.fin=='spin')blast(1.9,-1,5.5,2.2,5);else if(A.fin=='giant')blast(2.6,.1,7,3.5,7);else if(A.heavy)blast(1.25,.45,4,1.6,4.5);else blast(1,.6,2,.6,1.5);if(A.fin=='giant'){shake=.5;sfx.block();const p=eye(1.8);for(let i=0;i<12;i++)pop('●','#e6d9bd',[p[0],.15,p[2]],.16,[Math.cos(i*.52)*3,rnd(.5,1.6),Math.sin(i*.52)*3],.6)}
  if(A.fin=='spin'){for(const k of kids)if(!(k.down>0)&&Math.hypot(k.g.position.x-P.x,k.g.position.z-P.z)<2.3&&k!=tea)hitOne(k,A)}
@@ -1690,7 +1694,9 @@ let mRoll=0;function meFx(A){const a=yaw+PI,sx=Math.sin(a),sz=Math.cos(a),y=1.02
 function meHitFx(x,y,z,A,crit){const k=crit?'gold':'me';boomP(x,y,z,k,{n:A.fin?18:A.heavy?13:7,v:A.heavy?5:3.4,s:A.heavy?.2:.14,sh:A.heavy?'shard':'gem'});octo(x,y,z,k,A.fin?2.6:A.heavy?2:1.2,.24,1)}
 
 /* ---------- 第三人稱：鏡頭固定在玩家右後方 ---------- */
-let TP=true;try{TP=localStorage.getItem('moyu-view')!='1'}catch(e){}
+// VW＝玩家選的視角；TP＝現在畫面用的視角（坐著一律第一人稱，起立後鏡頭才拉到右後方）
+let VW=true,TP=false,tvK=0;try{VW=localStorage.getItem('moyu-view')!='1'}catch(e){}
+function viewStep(dt){tvK=clamp(tvK+(VW&&!seated?dt:-dt)/.4,0,1);const v=tvK>.45;if(v!=TP){TP=v;showFish()}}
 const gripT=new T.Group(),gripI=new T.Group();gripT.position.set(0,-.27,.02);gripI.rotation.y=-PI/2;gripT.add(gripI);me.eL.add(gripT);
 // 每個姿勢：[身體左右轉, 前後彎, 持魚手抬, 持魚手橫擺, 手肘, 手腕]，[0]=蓄力 [1]=揮出
 const TPL=[[[-.8,0,-1.5,-1.35,-.6,1],[.8,.12,-1.4,.8,0,1.35]],[[.8,0,-1.5,.95,-.7,1],[-.7,.12,-1.4,-1.15,0,1.35]],[[-.5,-.05,-.9,-.3,-1.6,.9],[.45,.22,-1.55,.1,0,1.5]],[[-.3,.28,.35,-.4,-.3,1.2],[.3,-.16,-2.6,.1,0,1.2]]],TPH=[[[0,-.28,-3,-.1,-.5,.6],[0,.45,-.8,.1,0,1.35]],[[-1.05,0,-1.6,-1.5,-.5,1.1],[1,.28,-1.3,.95,0,1.4]],[[-.3,.38,.55,-.3,-.2,1.2],[.3,-.26,-2.8,.1,0,1.3]],[[1.05,0,-1.6,1.05,-.7,1.1],[-.9,.28,-1.3,-1.3,0,1.4]]];
@@ -1714,7 +1720,7 @@ function meTrail(){const h0=atk?atk.hits[0]:0,on=TP&&atk&&held&&me.g.visible&&(a
 function tpCam(por,e,ey,real){const s=Math.sin(yaw),c=Math.cos(yaw),back=por?3:2.7,side=por?.72:1.02,ox=s*back+c*side,oz=c*back-s*side,L=Math.hypot(ox,oz),l=Math.max(.45,ray(P.x,P.z,ox/L,oz/L,L+.35)-.35);tpL=l<tpL?damp(tpL,l,30,real):damp(tpL,l,5,real);const k=tpL/L,by=ey-(seated?1.4:1.5)+(hop+flyY)*.6;
  cam.position.set(P.x+ox*k,by+2.02+(1-k)*.45,P.z+oz*k);tpK=damp(tpK,fight&&lock&&B.st!='dead'&&!fly?1:0,9,real);
  W.set(P.x-s*Math.cos(pitch)*5+c*side*.55,by+1.35+Math.sin(pitch)*5,P.z-c*Math.cos(pitch)*5-s*side*.55);A.set(TS.x,1.12+(B.gy||0),TS.z);W.lerp(A,tpK);if(e>0){cam.position.lerp(A.set(DX,1.95*(por?1:.86)+.1,DZ+.45+1.72*(por?1:.86)),e);W.lerp(A.set(DX,.66,DZ+.3),e)}}
-function setView(v){TP=v;try{localStorage.setItem('moyu-view',v?'3':'1')}catch(e){}showFish();$('pview').textContent=v?'視角：第三人稱':'視角：第一人稱'}
+function setView(v){VW=v;try{localStorage.setItem('moyu-view',v?'3':'1')}catch(e){}$('pview').textContent=v?'視角：第三人稱':'視角：第一人稱'}
 
 /* ---------- 施放 ---------- */
 let cineAt={};
@@ -1773,7 +1779,7 @@ function unpause(){if(paused!=1)return;paused=2;$('pbox').hidden=true;$('count')
 function backPause(){clearTimeout(pcT);paused=1;$('pbox').hidden=false;$('count').hidden=true}
 function endPause(){clearTimeout(pcT);paused=0;$('pausep').hidden=true;if(ac)ac.resume()}
 $('pause').onclick=pause;$('resume').onclick=unpause;$('pmute').onclick=()=>{$('mute').click();$('pmute').textContent=muted?'聲音：關':'聲音：開'};
-$('pview').onclick=()=>setView(!TP);$('pview').textContent=TP?'視角：第三人稱':'視角：第一人稱';
+$('pview').onclick=()=>setView(!VW);$('pview').textContent=VW?'視角：第三人稱':'視角：第一人稱';
 $('quit').onclick=()=>{endPause();const s=score;finish(false);$('end').hidden=true;goHome()};
 function goHome(){mode='menu';hideExtras();if(doorO)doorO.g.visible=false;$('end').hidden=true;$('menu').hidden=false;$('hud').hidden=true;held=null;showFish();menuUi()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='play'){if(paused==2)backPause();else pause()}});
@@ -1803,7 +1809,7 @@ function update(real){
  if(play&&!caught&&!fly){
   if(dash){const v=13*Math.min(1,.45+dash.t*4);pvx=dash.dx*v;pvz=dash.dz*v;move(P,pvx*dt,pvz*dt);dash.t-=dt;if(dash.t<=0){dash=null;inv=Math.max(inv,.05)}}else
   if(ml>.4&&needFish()){if(toastT<=0)toast('先偷摸魚！被抓到才會開打',1.3)}else if(ml>(held?.18:.4)&&!(petHeld&&seated)){if(!held)doTake();if(intent)intent=null;if(petHeld&&!fight)petHeld=false;if(ml>1){mx/=ml;my/=ml}
-   const c=Math.cos(yaw),s=Math.sin(yaw),v=SPD*(after?1.75:slowZ?.55:1)*(fight&&B.st=='intro'?.35:stunT>0?.2:healing?.4:guard||guardT<.3?.45:1);seated=false;pvx=(mx*c+my*s)*v;pvz=(my*c-mx*s)*v;move(P,pvx*dt,pvz*dt);vel=Math.min(1,ml)*v/SPD}
+   const c=Math.cos(yaw),s=Math.sin(yaw),v=SPD*(after?1.45:slowZ?.55:1)*(fight&&B.st=='intro'?.35:stunT>0?.2:healing?.4:guard||guardT<.3?.45:1);seated=false;pvx=(mx*c+my*s)*v;pvz=(my*c-mx*s)*v;move(P,pvx*dt,pvz*dt);vel=Math.min(1,ml)*v/SPD}
   else if(!seated&&!fight){if(intent){const[tx,tz]=stepHome(),dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz)||1,s=Math.min(d,5.8*dt);P.x+=dx/d*s;P.z+=dz/d*s;yaw=turn(yaw,Math.hypot(SX-P.x,SZ-P.z)<1.2?0:Math.atan2(-dx,-dz),4*dt);vel=1.2}
    if(Math.hypot(SX-P.x,SZ-P.z)<(intent?.08:.32)&&swing<0){seated=true;P.x=SX;P.z=SZ;}}
   if(seated&&intent&&intent!='pet'){intent=='take'?doTake():doPut();intent=null}
@@ -1854,8 +1860,9 @@ function update(real){
  blend=damp(blend,petting?1:0,petting?9:8,dt);if(!play)blend=0;
  mine.c.visible=!play||((TP||!seated)&&blend<.35);hand.visible=blend>=.35;
  const st2=Math.sin(clock*7)*.09;hand.position.set(fw.x+st2,.79-.03*Math.cos(clock*14)+(1-open)*.5,fw.z+.03+(1-open)*.5);hand.rotation.z=-st2*1.5;
+ viewStep(real);
  // 第一人稱手與魚
- bob+=dt*vel*8.5;{let g=POSE.idle,k=11;if(guard||guardT<.3){g=POSE.guard;k=30}else if(atk){if(atk.fin=='flurry'){const n=Math.floor(swing/.16+.5);g=LM[n%2][1];k=26}else{const h=atk.hits[0];g=swing<h-.14?atk.pose[0]:swing<h+.3?atk.pose[1]:POSE.idle;k=swing<h-.14?(atk.heavy?14:24):swing<h+.3?36:12}}else if(healing)g=POSE.pet;
+ bob+=dt*vel*10;{let g=POSE.idle,k=11;if(guard||guardT<.3){g=POSE.guard;k=30}else if(atk){if(atk.fin=='flurry'){const n=Math.floor(swing/.16+.5);g=LM[n%2][1];k=26}else{const h=atk.hits[0];g=swing<h-.14?atk.pose[0]:swing<h+.3?atk.pose[1]:POSE.idle;k=swing<h-.14?(atk.heavy?14:24):swing<h+.3?36:12}}else if(healing)g=POSE.pet;
   for(let i=0;i<6;i++)vp[i]=damp(vp[i],g[i],k,dt);const sx=vc.aspect<1?1:1.2,by=Math.sin(bob)*.012,bx=Math.cos(bob/2)*.012,kick=guard&&flash>0?flash*.06:0;
   armR.position.set(vp[0]*sx+bx,vp[1]+by+(held?0:-.9),vp[2]+kick);grip.rotation.set(vp[3],vp[4],vp[5]);grip.scale.setScalar(grow);
   const l=healing?[-.02+Math.sin(clock*6)*.11,-.02+Math.cos(clock*6)*.03,-.66]:guard||guardT<.3?[-.2*sx,-.08,-.7]:[-.35*sx,-.75,-.7];for(let i=0;i<3;i++)lpos[i]=damp(lpos[i],l[i],guard?28:12,dt);armL.position.set(lpos[0],lpos[1],lpos[2]+kick);
@@ -1870,14 +1877,14 @@ function update(real){
  if(!play){const a=Math.sin(clock*.25)*.3;cam.position.set(DX+Math.sin(a)*3,2.15,ZB-.6);cam.lookAt(DX+.7,1.05,DZ-4);lens=1}
  else{const por=cam.aspect<1,e=blend*blend*(3-2*blend),dd=por?1:.86,ey=damp(eyeY,(seated?1.4:1.5)+gy(P.x,P.z),8,dt);eyeY=ey;
   V.set(P.x,ey+hop+flyY+Math.sin(bob)*.03*Math.min(1,vel),P.z);cam.position.copy(V).lerp(A.set(DX,1.95*dd+.1,DZ+.45+1.72*dd),e);
-  const vy=yaw;W.set(P.x-Math.sin(vy)*Math.cos(pitch)*3,ey+hop+flyY+Math.sin(pitch-hop*.35)*3,P.z-Math.cos(vy)*Math.cos(pitch)*3).lerp(A.set(DX,.66,DZ+.3),e);if(TP)tpCam(por,e,ey,real);
+  const vy=yaw;W.set(P.x-Math.sin(vy)*Math.cos(pitch)*3,ey+hop+flyY+Math.sin(pitch-hop*.35)*3,P.z-Math.cos(vy)*Math.cos(pitch)*3).lerp(A.set(DX,.66,DZ+.3),e);if(tvK>0){const q=1-tvK*tvK*(3-2*tvK);Q1.copy(cam.position);W1.copy(W);tpCam(por,e,ey,real);cam.position.lerp(Q1,q);W.lerp(W1,q)}
   cam.position.x+=rnd(-1,1)*shake*.12;cam.position.y+=rnd(-1,1)*shake*.12;cam.lookAt(W);cam.rotateX(camK.x);cam.rotateY(camK.y);cam.rotateZ(camK.r+tiltR);
   if(cineT>0){const u=clamp((cineLen-cineT)/.16,0,1),q=u*u*(3-2*u),a_=B.ang+(D.id=='mat'?.3:-.3);tea.head.getWorldPosition(W);W.y+=.1;Q.copy(cam.quaternion);A.copy(cam.position);cam.position.set(W.x+Math.sin(a_)*1.95+rnd(-1,1)*.012,W.y+.04,W.z+Math.cos(a_)*1.95);cam.lookAt(W.x,W.y-.2,W.z);if(q<1){cam.quaternion.slerp(Q,1-q);cam.position.lerp(A,1-q)}}}
  {const f=cineT>0?(cam.aspect<1?50:40):(cam.aspect<1?66:54)-camK.f;if(Math.abs(cam.fov-f)>.02){cam.fov=f;cam.updateProjectionMatrix()}}
  {const x=clamp(Math.round(P.x/3)*3,-3,9),z=Math.round(P.z/3)*3;sun.position.set(x+SUN[0],SUN[1],z+SUN[2]);sun.target.position.set(x,0,z)}DUST.rotation.y=0;DUST.position.y=Math.sin(clock*.2)*.15;DUST.position.x=Math.sin(clock*.13)*.4;
 }
 let eyeY=1.5,lens=1;scene.add(sun.target);
-const V=new T.Vector3(),W=new T.Vector3(),A=new T.Vector3(),Q=new T.Quaternion(),fwv=new T.Vector3();
+const Q1=new T.Vector3(),W1=new T.Vector3(),V=new T.Vector3(),W=new T.Vector3(),A=new T.Vector3(),Q=new T.Quaternion(),fwv=new T.Vector3();
 function pondW(){const p=fishM[cur.id].position;return held?fwv.set(DX,0,DZ+drawer.position.z):fwv.set(DX+p.x,0,DZ+drawer.position.z+p.z)}
 function turn(a,b,m){let d=(b-a)%(PI*2);if(d>PI)d-=PI*2;if(d<-PI)d+=PI*2;return a+clamp(d,-m,m)}
 function size(){const w=innerWidth,h=innerHeight;rend.setSize(w,h,false);cam.aspect=vc.aspect=w/h;cam.fov=w<h?66:54;vc.fov=w<h?62:50;cam.updateProjectionMatrix();vc.updateProjectionMatrix()}
