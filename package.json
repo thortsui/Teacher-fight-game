@@ -1,0 +1,15 @@
+{
+  "name": "teacher-fight-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build/build.mjs"
+  },
+  "devDependencies": {
+    "cannon-es": "0.20.0",
+    "esbuild": "^0.25.0",
+    "html-minifier-terser": "^7.2.0",
+    "subset-font": "^2.10.0",
+    "three": "0.160.0"
+  }
+}
