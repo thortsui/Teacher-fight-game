@@ -147,4 +147,4 @@
   - 進首頁前只載入一開始的教室和手上的魚；音樂、語音、其他魚和特效，等開始遊戲後的摸魚時間再載入。
   - 程式改成打包壓縮，字型只留用到的字（約 1 MB → 194 KB）。音樂、語音、圖示沒有重新壓縮，音質與畫質不變。
   - 同材質的物件合併繪製，戰鬥中的繪製次數約 590 → 325 次。
-  - 原始碼移到 `src/`。以上在本機測過；上線後的連結尚未確認。
+  - 原始碼移到 `src/`。已確認能開：https://thortsui.github.io/Teacher-fight-game/ 、https://thortsui.github.io/Teacher-fight-game/voices.html
