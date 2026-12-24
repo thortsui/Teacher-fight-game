@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>上課摸魚</title>
 <meta name="claude:search" content="上課摸魚：手機與電腦都能玩的第三人稱 3D 教室搞笑小遊戲。趁老師寫黑板時打開抽屜摸魚，也能走動、逛走廊、踢倒桌椅，被老師抓到就直接開打：九科老師、九間教室，還有隱藏 Boss。A first-person 3D classroom stealth comedy game with physics furniture, touch joystick controls and a hidden easter egg.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
@@ -27,7 +27,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 #edge{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s}
 #edge.warn{opacity:1;box-shadow:inset 0 0 70px 12px #ffc400}
 #edge.look{opacity:1;box-shadow:inset 0 0 90px 22px #e2382f}
-#hud{position:fixed;inset:0;pointer-events:none}
+#hud{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none}
 #hud button,#stick{pointer-events:auto}
 #top{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .card{background:var(--board);border:3px solid #b9793f;border-radius:12px;padding:4px 12px;line-height:1.25}
@@ -139,6 +139,21 @@ h1{margin:0;font-size:clamp(60px,19vw,116px);line-height:1;font-weight:400;color
 @media(orientation:landscape) and (max-height:560px) and (max-width:760px){#rl_b .go{font-size:16px}#rl_b .go.alt{font-size:15px}}
 
 /* 載入頁：只用 transform 做動畫，程式在忙的時候也不會卡住 */
+#boss .brk{display:flex;align-items:center;gap:6px;width:44%;margin:3px auto 0;font-size:13px;line-height:1}#boss .brk .bar{flex:1;height:8px;border-width:1px}#bbrk{background:#3fb8ff}
+#rl_bs span{flex-wrap:wrap}#rl_bs i{flex:1 1 calc(20% - 3px)}#rl_bs .x2 i{height:6px;background:#0b2d22}#rl_bs .x2 i.on{background:#ff4a2a}
+#rl_ln{display:flex;justify-content:center;gap:10px;margin-top:6px}#rl_ln button{margin:0!important;background:none;color:var(--chalk);font-size:16px;min-height:34px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
+#rl_c.lk #rl_ds{color:var(--sun)}#rl_b .go:disabled{opacity:.4}
+#bookp{background:#17352bee;z-index:12}#bookp .box{width:min(820px,100%)}#bookp h2{margin:0 0 4px;font-size:34px;font-weight:400}#bookp h3{margin:14px 0 0;font-size:20px;font-weight:400}
+#bk_l{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}#bk_l>div{background:#0003;border-radius:12px;padding:8px 6px;text-align:center;border:2px solid transparent}#bk_l>.on{border-color:#ffd34d88;background:#ffffff14}#bk_l svg{width:76px;height:76px;display:block;margin:0 auto 2px}#bk_l b{display:block;font-weight:400;font-size:18px}#bk_l small{display:block;font-size:13px;line-height:1.4;opacity:.85}
+#menu{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+/* 手機、iPad 橫拿：左手移動、右手一圈按鈕（以拇指為圓心的弧形），--u 依螢幕高度縮放 */
+@media(orientation:landscape) and (pointer:coarse){#hud{--u:clamp(.8px,.256vh,1.3px)}
+ #hud #stick{left:calc(26*var(--u));bottom:calc(24*var(--u));width:calc(132*var(--u));height:calc(132*var(--u));opacity:.6}#hud #stick.on{opacity:1}#hud #knob{width:calc(58*var(--u));height:calc(58*var(--u));margin:calc(-29*var(--u))}
+ #hud #acts{right:0;bottom:0;width:calc(270*var(--u));height:calc(236*var(--u))}
+ #hud #acts:is(#acts) button{right:calc(var(--r)*var(--u));bottom:calc(var(--b)*var(--u));width:calc(var(--s)*var(--u));height:calc(var(--s)*var(--u));font-size:calc(var(--z)*var(--u))}
+ #hud #acts #hit{--r:14;--b:14;--s:108;--z:28}#hud #acts #heavy{--r:22;--b:134;--s:86;--z:23}#hud #acts #guard{--r:134;--b:18;--s:88;--z:23}#hud #acts #dodge{--r:112;--b:112;--s:74;--z:19}#hud #acts #lock{--r:201;--b:104;--s:50;--z:15}
+ #hud #acts #pet{--r:14;--b:14;--s:120;--z:28}#hud #acts.fight #pet{--r:134;--b:18;--s:88;--z:20}
+ #hud #seq{left:50%;bottom:10px;transform:translateX(-50%)}#hud #meter{bottom:24px}#hud #tip{left:50%;top:36%;width:min(360px,46vw);padding:8px 14px;font-size:18px}}
 #ld{position:fixed;inset:0;z-index:99;background:var(--board);overflow:hidden;transition:opacity .4s}
 #ld.off{opacity:0;pointer-events:none}
 #ld_d{position:absolute;left:50%;bottom:calc(50% + 74px);transform:translateX(-50%);width:min(440px,90vw,calc((50vh - 90px)*1.6));aspect-ratio:8/5}
@@ -197,7 +212,7 @@ requestAnimationFrame(function(){requestAnimationFrame(function(){F.style.transf
   <div id="cue"></div>
   <div id="sign"><svg viewBox="0 0 34 48"><path d="M6 5 28 24 6 43" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg><div>側閃<small>不能格擋</small></div><svg viewBox="0 0 34 48"><path d="M6 5 28 24 6 43" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div id="dot"></div>
-  <div id="boss" hidden><span id="bname"></span><div class="bar"><i id="blag"></i><i id="bhp"></i></div><div class="bar post"><i id="bpost"></i></div></div>
+  <div id="boss" hidden><span id="bname"></span><div class="bar"><i id="blag"></i><i id="bhp"></i></div><div class="bar post"><i id="bpost"></i></div><div class="brk"><span>中斷</span><div class="bar"><i id="bbrk"></i></div></div></div>
   <div id="tip" role="status" hidden><div class="r"><i></i><u></u></div><div>金色外圈縮到和<b>白色內圈重疊</b>的瞬間，按下<b>「格擋」</b>防禦！<small id="tipk"></small><small style="color:#ffd21f">點一下關閉</small></div></div>
   <div id="toast" role="status"></div>
   <div id="voteq" role="status" hidden></div>
@@ -227,9 +242,10 @@ requestAnimationFrame(function(){requestAnimationFrame(function(){F.style.transf
     <button class="go" id="cont" hidden></button>
     <button class="go" id="play">開始上課</button>
     <button class="go alt" id="free">自由玩（老師不抓人）</button>
-    <button id="rl_how" aria-expanded="false">玩法說明</button>
+    <div id="rl_ln"><button id="book">圖鑑</button><button id="rl_how" aria-expanded="false">玩法說明</button></div>
   </div>
 </div>
+<div id="bookp" class="pane" role="dialog" aria-label="圖鑑" hidden><div class="box"><h2>圖鑑</h2><p id="bk_n"></p><div id="bk_l"></div><h3>摸到的魚</h3><div class="dex" id="bk_f"></div><button class="go" id="bk_x">關閉</button></div></div>
 <div id="end" class="pane" hidden>
   <div class="box">
     <h2 id="etitle"></h2>
