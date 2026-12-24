@@ -319,8 +319,20 @@ function rl_torso(t,tor,o,F){rlBl=o.bl||0;const sh=o.shirt,g=loft(smR(rl_rings(o
  const y0=o.cul?.87:.795;rl_band(t,F,shadeC(sh,-.035),[0,.25,.5,.75,1].map(u=>[y0+(1.135-y0)*u,0]),.013,.004,.002);for(let i=0;i<5;i++)put(t,new T.SphereGeometry(.0075,8,6),o.cul?shadeC(sh,-.12):'#f4f1ea',1.105-i*(o.cul?.05:.06),0,.007);
  put(t,rbox(.07,.066,.01,.004),shadeC(sh,-.03),1.01,.62,.002);put(t,rbox(.07,.012,.013,.004),shadeC(sh,-.065),1.04,.62,.004);
  if(o.rl==4)for(const s of[-1,1]){rl_band(t,F,'#26314f',[[.85,s*1.25],[.93,s*.98],[1.02,s*.86],[1.1,s*.86],[1.165,s*1.05]],.019,.009,.01);put(t,rbox(.044,.016,.012,.004),'#c9ced6',.985,s*.9,.018)}}
-// 運動褲裙：看起來像褶裙，其實是兩條寬褲管的及膝短褲，各自跟著腿動
-function rl_culotte(k,c,F){for(const[l,s]of[[k.lL,-1],[k.lR,1]]){const n=8,L=[];for(let i=0;i<=n;i++){const u=i/n;L.push([.045-.375*u,(.074+.03*Math.pow(u,.8))*F,(.1+.026*Math.pow(u,.8))*F,s*.012*u,.002,i==n?shadeC(c,-.04):c])}L.push([-.322,.085*F,.105*F,s*.012,.002,shadeC(c,-.08)]);const g=loft(L,28),p=g.attributes.position,C=g.attributes.color;for(let j=0;j<=n;j++)for(let i=0;i<28;i+=2){const q=j*28+i,f=1-.07*Math.min(1,j/n*2);p.setX(q,p.getX(q)*f);p.setZ(q,p.getZ(q)*f);C.setXYZ(q,C.getX(q)*.4,C.getY(q)*.4,C.getZ(q)*.4)}g.computeVertexNormals();const m=new Mix();m.add(g,0);m.to(l,CLOTH)}
+// 七分寬褲：兩條很寬的褲管在正中間靠在一起，站著看像中長裙，跨步、出招才看得出是褲子
+// 每條褲管是一整片布，從腰到小腿；膝蓋彎的時候由 cuStep 順著彎，不會斷成兩截
+const CU_T=.035,CU_H=-.5,CU_K=.355,CU_N=24;
+function rl_culotte(k,c,F){k.cu=[];
+ // 褲管裡看不到的大腿拿掉、小腿上半縮細，大動作時才不會穿出來
+ for(const l of[k.lL,k.lR]){const t=l.children.find(o=>o.isMesh);if(t){l.remove(t);t.geometry.dispose()}}for(const n of[k.kL,k.kR]){const p=n.children.find(o=>o.isMesh).geometry.attributes.position;for(let i=0;i<p.count;i++){const f=1-.75*sst(-.155,-.09,p.getY(i));p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}}
+for(const[l,s]of[[k.lL,-1],[k.lR,1]]){const n=16,S=56,g=new T.BufferGeometry(),P=[],C=[],I=[],A=new T.Color(),D=new T.Color(shadeC(c,-.05)),B=new T.Color(c),mid=-s*.072*F;
+  const ring=(y,u,q,f)=>{const out=(.081+.062*Math.pow(u,.85))*F*q,dz=(.133+.028*u)*F*q,ov=.006+.02*Math.pow(1-u,1.5);for(let i=0;i<S;i++){const t=i/S*PI*2,sn=Math.sin(t),cs=Math.cos(t),o=sn*s>0,pl=i%4,am=(.02+.075*u),v=pl==0?1-am:pl==2?1+am*.35:1-am*.25;
+    // 外側是圓的，靠中間那一側前後拉平，兩條褲管才接得起來
+    let x,z;if(o){x=mid+s*(.072*F+Math.abs(sn)*out);z=cs*dz}else{x=mid+s*(.072*F+ov)*(1-Math.pow(Math.abs(sn),1.1))-s*ov;z=Math.sign(cs)*Math.pow(Math.abs(cs),.26)*dz}
+    const w=o||Math.abs(sn)<.9?v:1;P.push(o?mid+s*.072*F+(x-mid-s*.072*F)*w:x,y,z*w);A.copy(pl==0?D:B).multiplyScalar(f*(pl==0?.5:1));C.push(A.r,A.g,A.b)}};
+  const R=[];for(let i=0;i<=n;i++){const u=i/n;R.push([CU_T+(CU_H-CU_T)*u,u,1,1])}R.push([CU_H-.004,1,.975,.8],[CU_H+.02,1,.955,.45],[CU_H+.16,.72,.95,.3]);R.forEach(r=>ring(...r));
+  for(let j=1;j<R.length;j++)for(let i=0;i<S;i++){const a=(j-1)*S+i,b=(j-1)*S+(i+1)%S;I.push(a,a+S,b,b,a+S,b+S)}
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();const M_=new Mix();M_.add(g,0);const m=M_.to(l,CLOTH);m.frustumCulled=false;k.cu.push({m,s,l,kn:s<0?k.kL:k.kR,b:Float32Array.from(m.geometry.attributes.position.array),n:Float32Array.from(m.geometry.attributes.normal.array),w:0,v:0,r:0,z:new Float32Array((CU_N+1)*3)})}
  const b=new Mix();b.add(loft([[.7,.12*F,.1*F,0,.002,c],[.72,.15*F,.128*F,0,.002,c],[.8,.153*F,.13*F,0,.002,c],[.838,.15*F,.127*F,0,.003,c],[.842,.154*F,.131*F,0,.003,shadeC(c,.03)],[.872,.152*F,.128*F,0,.003,shadeC(c,.03)],[.876,.138*F,.114*F,0,.003,c]],36),0);b.to(k.body,CLOTH)}
 // 組好之後再補的細節：手臂粗細、護腕、貼布、髮夾
 function rl_extra(k,o,F){const s_=o.arm||1;for(const g of[k.aL,k.aR,k.eL,k.eR])for(const m of g.children)if(m.isMesh)m.geometry.scale(s_,1,s_);
@@ -628,7 +640,12 @@ function settle(k,dt,plant,air){if(!k.r2)return;const b=k.body,R=b.rotation,x=R.
   const need=(n-1)*.085;k.pa[i]=need>k.pa[i]?damp(k.pa[i],need,40,dt):damp(k.pa[i],need,10,dt);a.rotation.z=z0+s*k.pa[i];a.updateMatrix();
   if(held_){const x0=wp.rotation.x;let d=0;sM.copy(b.matrix).multiply(k.waist.matrix).multiply(k.tor.matrix.makeTranslation(0,-.84,0)).multiply(a.matrix).multiply(e.matrix);const ly=(dx)=>{wp.rotation.x=x0+dx;wp.updateMatrix();sV.set(0,wp.tp[1][1]*1.02,0).applyMatrix4(wp.matrix).applyMatrix4(sM);return sV.y};let y1=ly(0);if(y1<.05){const g1=ly(.12),dir=g1>y1?1:-1;for(let q=1;q<14;q++){d=dir*.1*q;if(ly(d)>=.05)break}}k.wx[i]=damp(k.wx[i],d,Math.abs(d)>Math.abs(k.wx[i])?45:12,dt);wp.rotation.x=x0+k.wx[i]}}
  // 布料：長袍、披風、衣襬
- if(k.cl)for(const q of k.cl)clothStep(k,q,dt)}
+ if(k.cu)cuStep(k,dt);if(k.cl)for(const q of k.cl)clothStep(k,q,dt)}
+// 寬褲：中心線從大腿慢慢彎到小腿，褲口稍微慢半拍；左右張開的腿不會把褲管帶開
+function cuStep(k,dt){for(const q of k.cu){const rx=q.l.rotation.x,h=Math.min(dt,.05),vel=h>0?clamp((rx-q.r)/h,-14,14):0;q.r=rx;if(h>0){q.v+=((-vel*.03-q.w)*150-q.v*15)*h;q.w=clamp(q.w+q.v*h,-.3,.3)}else if(k.sat)q.w=q.v=0;
+  const bend=q.kn.rotation.x*.96,Z=q.z,H=(CU_T-CU_H)/CU_N;let y=CU_T,z=0;for(let i=0;i<=CU_N;i++){const Y=CU_T-H*i,u=i/CU_N,a=bend*(1-sst(-CU_K-.09,-CU_K+.13,Y))+q.w*u*u;Z[i*3]=y;Z[i*3+1]=z;Z[i*3+2]=a;y-=Math.cos(a)*H;z-=Math.sin(a)*H}
+  const P=q.m.geometry.attributes.position,p=P.array,b=q.b,N_=q.m.geometry.attributes.normal,o=N_.array,nn=q.n,sq=k.sat?.72:1,lz=q.l.rotation.z,rz=-clamp(lz,-.11,.11);for(let i=0;i<p.length;i+=3){const f=clamp((CU_T-b[i+1])/H,0,CU_N-.001),j=(f|0)*3,t=f-(f|0),a=Z[j+2]+(Z[j+5]-Z[j+2])*t,cy=Z[j]+(Z[j+3]-Z[j])*t,cz=Z[j+1]+(Z[j+4]-Z[j+1])*t,zz=b[i+2]*sq,sa=Math.sin(a),ca=Math.cos(a);o[i]=nn[i];o[i+1]=nn[i+1]*ca-nn[i+2]*sa;o[i+2]=nn[i+1]*sa+nn[i+2]*ca;p[i]=b[i]-rz*(b[i+1]-CU_T);p[i+1]=cy-sa*zz;p[i+2]=cz+ca*zz}
+  P.needsUpdate=N_.needsUpdate=true}}
 /* ---------- 布料模擬：每個頂點用彈簧追著身體跑，越往下越鬆；長袍會被腿撐開，走動與揮擊時甩動 ---------- */
 const cM=new T.Matrix4(),cI=new T.Matrix4(),cJ=[0,1].map(()=>[new T.Vector3(),new T.Vector3(),new T.Vector3()]);
 function clothOf(k,m,o){const b=Float32Array.from(m.geometry.attributes.position.array),n=b.length/3,w=new Float32Array(n);let lo=9,hi=-9;for(let i=0;i<n;i++){lo=Math.min(lo,b[i*3+1]);hi=Math.max(hi,b[i*3+1])}for(let i=0;i<n;i++)w[i]=clamp((hi-b[i*3+1])/(hi-lo),0,1);m.frustumCulled=false;(k.cl=k.cl||[]).push({m,b,w,n,x:new Float32Array(n*3),v:new Float32Array(n*3),gap:.012,soft:1,...o})}
@@ -652,7 +669,7 @@ function clothStep(k,q,dt){const g=q.m.geometry,P_=g.attributes.position,p=P_.ar
 
 /* ---------- 人物（面向 +z，身高約 1.5，老師再放大） ---------- */
 const person=person2;
-function sit(k,on){k.sat=on;k.lL.rotation.x=k.lR.rotation.x=on?-1.5:0;k.kL.rotation.x=k.kR.rotation.x=on?1.45:.04;k.body.position.y=on?-.225:0}
+function sit(k,on){k.sat=on;k.lL.rotation.x=k.lR.rotation.x=on?-1.5:0;k.kL.rotation.x=k.kR.rotation.x=on?1.45:.04;k.body.position.y=on?-.225:0;if(on&&k.cu)cuStep(k,0)}
 
 /* ---------- 課桌椅 ---------- */
 const COL=[-5.1,-1.7,1.7,5.1], ROW=[-3.9,-.7,2.5,5.7], SC=1, DX=COL[SC], DZ=ROW[3], SX=DX, SZ=DZ+.72;
