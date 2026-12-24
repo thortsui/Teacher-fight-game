@@ -148,3 +148,4 @@
   - 程式改成打包壓縮，字型只留用到的字（約 1 MB → 194 KB）。音樂、語音、圖示沒有重新壓縮，音質與畫質不變。
   - 同材質的物件合併繪製，戰鬥中的繪製次數約 590 → 325 次。
   - 原始碼移到 `src/`。已確認能開：https://thortsui.github.io/Teacher-fight-game/ 、https://thortsui.github.io/Teacher-fight-game/voices.html
+- 2026-12-24：玩家對老師的傷害提高為 1.5 倍；桌椅、課本撞到老師只會彈開，不再扣血，也不再累積破防，避免把老師卡在牆角刷傷害。

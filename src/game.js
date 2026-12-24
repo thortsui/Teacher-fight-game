@@ -707,7 +707,7 @@ function physUpdate(dt){world.step(1/60,dt,3);
  for(const p of props){const b=p.b;if(b.sleepState==2){if(p.moved){sync(p);p.moved=0}continue}p.moved=1;
   if(b.position.y<-1||b.position.y>6||!isFinite(b.position.x)){resetProp(p);continue}sync(p);
   if(p.by>0){p.by-=dt;const s=Math.hypot(b.velocity.x,b.velocity.z);if(s>2){const x=b.position.x,z=b.position.z;
-   if(fight&&B.st!='dead'&&near(p,TS.x,TS.z)<.5){p.by=0;hurtBoss(clamp(s*4,8,30)*(p.small?.3:1),false);if(!morph())B.post+=p.small?4:16;pop('匡！','#ff7a3c',[TS.x,1.5,TS.z],.35,[0,.4,0],.5);sfx.crash();b.velocity.x*=-.3;b.velocity.z*=-.3;if(full()&&B.st!='dead')stagger()}
+   if(fight&&B.st!='dead'&&near(p,TS.x,TS.z)<.5){p.by=0;pop('匡！','#ff7a3c',[TS.x,1.5,TS.z],.35,[0,.4,0],.5);sfx.crash();b.velocity.x*=-.3;b.velocity.z*=-.3} // 桌椅只會彈開：不扣血、不加破防，免得把老師卡在牆角刷
    if(!p.small)for(const k of kids)if(!(k.down>0)&&Math.hypot(k.g.position.x-x,k.g.position.z-z)<.75&&p.kid!=k){fell(k,Math.atan2(b.velocity.x,b.velocity.z),.8);add(20);sfx.slap()}}}
   if(p.kid&&p.kid.st=='sit'&&(Math.hypot(b.position.x-p.home[0],b.position.z-p.home[2])>.4||b.position.y<p.home[1]-.1)){p.kid.gone=1;if(free)p.kid.panic=4;fell(p.kid,Math.atan2(b.velocity.x,b.velocity.z),.5)}}}
 function resetRoom(){for(const p of props)resetProp(p);resetKids()}
@@ -872,7 +872,8 @@ function repulse(v){wave(TS.x,TS.z,'#ffffff',9,.7);wave(TS.x,TS.z,'#ff4024',6,.6
  for(const k of kids){const x=k.x-TS.x,z=k.z-TS.z;if(Math.hypot(x,z)<4.5)fell(k,Math.atan2(x,z),1.2)}
  for(const p of props){if(p.mine&&seated)continue;const x=p.b.position.x-TS.x,z=p.b.position.z-TS.z,l=Math.hypot(x,z)||1;if(l<4.5)shove(p,x/l,z/l,7-l,2.4,4)}}
 const TOUGH=.55; // 老師半血以下受到的傷害倍率（導師不套用）
-function hurtBoss(d,crit){d*=bq_df();if(sc_is(1)){sc_immune();return}if(morph())return;if(!D.ult){const a=Math.max(0,Math.min(d,B.hp-HPMAX*.5));d=a+(d-a)*TOUGH}B.hp=Math.max(unused().length?Math.min(B.hp,HPMAX*.04):0,B.hp-d);B.flash=Math.max(B.flash,.11);pain=.45;add(Math.round(d));if(!B.show){B.show=true;ui()}pop((crit?'爆擊 ':'')+Math.round(d),crit?'#ffd34d':'#ffffff',[TS.x+rnd(-.3,.3),2,TS.z],(crit?.42:.3)*clamp(Math.hypot(TS.x-P.x,TS.z-P.z)/3.2,.4,1),[0,.6,0],.8);
+const MY_DMG=1.5; // 玩家對老師的傷害倍率
+function hurtBoss(d,crit){d*=MY_DMG*bq_df();if(sc_is(1)){sc_immune();return}if(morph())return;if(!D.ult){const a=Math.max(0,Math.min(d,B.hp-HPMAX*.5));d=a+(d-a)*TOUGH}B.hp=Math.max(unused().length?Math.min(B.hp,HPMAX*.04):0,B.hp-d);B.flash=Math.max(B.flash,.11);pain=.45;add(Math.round(d));if(!B.show){B.show=true;ui()}pop((crit?'爆擊 ':'')+Math.round(d),crit?'#ffd34d':'#ffffff',[TS.x+rnd(-.3,.3),2,TS.z],(crit?.42:.3)*clamp(Math.hypot(TS.x-P.x,TS.z-P.z)/3.2,.4,1),[0,.6,0],.8);
  if(B.hp<=0&&B.st!='dead'){bgm(0,2.2);B.st='dead';B.t=2.8;slow=.5;clearShots();add(500+Math.round(php/PHP*300));toast('老師倒下了！',2.6);sfx.got()}}
 // 被完美格擋：往後彈開、連招中斷，露出一點破綻
 const full=()=>!B.bo_b&&B.post>=PM&&!(B.big>0);
@@ -2082,7 +2083,7 @@ function sc_react(){const g=new T.Group(),A_=1.5,add_=(m,o)=>{if(o)m.own=1;g.add
   if(q.n!==p){q.n=p;num.material.map=stamp('-'+p,'#ffe15a')}const t=num.material.map.image,s=(.34+.36*p/100)*(q.go?.8:.5+.5*e);num.scale.set(s*t.width/t.height,s,1);num.position.set(g.position.x,g.position.y+(q.go?r+.25:0),g.position.z)}})}
 function sc_hit(q,sx,sz){const p=q.p,r=hurtP(TS.x,TS.z,p/D.dm,12,{y:1,fly:p>=40?1:0});B.path=null;
  if(r=='perfect'){ // 反彈一半給老師（抵銷半血後的減傷，實際就是一半）
-  const k=Math.round(p/2),a=D.ult?k:Math.max(0,B.hp-HPMAX*.5),d=k<=a?k:a+(k-a)/TOUGH;add(80);sfx.refl();hurtBoss(d,true);boomP(TS.x,1.3,TS.z,'gold',{n:26,v:7,s:.24,sh:'bolt'});octo(TS.x,1.3,TS.z,'gold',4.4,.45,1);shake=.5;toast('反作用力！彈回去 '+k+' 點',1.4);
+  const k=Math.round(p/2),a=D.ult?k:Math.max(0,B.hp-HPMAX*.5),d=k<=a?k:a+(k-a)/TOUGH;add(80);sfx.refl();hurtBoss(d/MY_DMG,true);boomP(TS.x,1.3,TS.z,'gold',{n:26,v:7,s:.24,sh:'bolt'});octo(TS.x,1.3,TS.z,'gold',4.4,.45,1);shake=.5;toast('反作用力！彈回去 '+k+' 點',1.4);
   if(B.st!='dead'&&!morph()){B.post+=40;if(full())stagger();else parried(1.4,4)}}
  else if(r=='block'){const k=Math.round(p/2);gst=Math.max(5,gst-30);hitMe(k);hurt=.3;meHurt(1);shake=.35;pop('-'+k,'#ff4a36',eye(.9,.35),.42,[0,.6,0],1);toast('只擋住一半！',1)}
  else if(r=='hit'||r=='crush'){shake=.4+p*.004;pop('-'+p,'#ff4a36',eye(.9,.35),.5,[0,.6,0],1)}}
