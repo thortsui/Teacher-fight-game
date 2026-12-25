@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as CN from 'cannon-es';
+import {MeshoptSimplifier as MSIMP} from 'meshoptimizer/simplifier';
 {
 const $=i=>document.getElementById(i), T=THREE, R=Math.random, rnd=(a,b)=>a+R()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), PI=Math.PI;
 const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
@@ -165,6 +166,9 @@ class Mix{static nm=new T.Matrix3();constructor(){this.p=[];this.n=[];this.c=[];
   if(g.index){const I=g.index.array;for(let i=0;i<I.length;i++)TI.push(I[i]+o)}else for(let i=0;i<n;i++)TI.push(i+o);return this}
  geo(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(this.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(this.u,2));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));g.setIndex(this.i);return g}
  to(par,mat,sh=true){const P=this.p,k_=mat.uvw;if(k_){boxUV(P,this.n,this.u,k_);if(mat!==WALL)for(let i=0;i<P.length;i+=3){const x=P[i]*17,y=P[i+1]*17,z=P[i+2]*17,A=.0022;P[i]+=A*wob(x,y,z);P[i+1]+=A*wob(y+3,z,x);P[i+2]+=A*wob(z+5,x,y)}}const m=new T.Mesh(this.geo(),mat);m.castShadow=sh;m.receiveShadow=true;par.add(m);return m}}
+// 位置、法線、顏色、貼圖座標都一樣的頂點合成一個：外觀完全不變，顯示卡少算很多頂點
+function weld(g){const A=Object.entries(g.attributes),n=g.attributes.position.count,at=new Map(),I=new Array(n),keep=[];for(let i=0;i<n;i++){let k='';for(const[,a]of A)for(let c=0;c<a.itemSize;c++)k+=Math.round(a.array[i*a.itemSize+c]*1e5)+',';let j=at.get(k);if(j===undefined){j=keep.length;at.set(k,j);keep.push(i)}I[i]=j}
+ const o=new T.BufferGeometry();for(const[k,a]of A){const s=a.itemSize,r=new Float32Array(keep.length*s);keep.forEach((i,j)=>{for(let c=0;c<s;c++)r[j*s+c]=a.array[i*s+c]});o.setAttribute(k,new T.BufferAttribute(r,s))}o.setIndex(g.index?Array.from(g.index.array,i=>I[i]):I);return o}
 function mesh(g,c,p,s,par,sh=true){const m=new T.Mesh(g,typeof c==='string'?M(c):c);m.position.set(...p);if(s)m.scale.set(...s);m.castShadow=sh;m.receiveShadow=true;par.add(m);return m}
 const box=(c,p,s,par,sh)=>mesh(boxG,c,p,s,par,sh), sph=(c,p,s,par,sh)=>mesh(sphG,c,p,typeof s==='number'?[s,s,s]:s,par,sh);
 const rb=(c,p,s,par,r=.02,sh=true)=>{const g=rbox(...s,r);if(typeof c==='string'||!c.map)boxUV(g.attributes.position.array,g.attributes.normal.array,g.attributes.uv.array,1.7);return mesh(g,c,p,null,par,sh)};
@@ -277,8 +281,8 @@ const LEAF=[];
  const gt=tex(1024,1024,(c,W,H)=>{c.fillStyle='#7faa58';c.fillRect(0,0,W,H);speck(c,W,H,5000,['#6b9549','#95bd68','#86ad5c'],2,7);c.strokeStyle='#b5583f';c.lineWidth=92;c.beginPath();c.ellipse(W*.68,H/2,W*.12,H*.3,0,0,7);c.stroke();c.strokeStyle='#f2e8da';c.lineWidth=2.5;for(const k of[-30,-10,10,30]){c.beginPath();c.ellipse(W*.68,H/2,W*.12+k,H*.3+k,0,0,7);c.stroke()}});
  plane(200,200,new T.MeshLambertMaterial({map:gt}),[0,-3.7,0],[-PI/2,0,0]);
  const lf=new T.IcosahedronGeometry(1,5),p=lf.attributes.position,col=[],k=new T.Color();for(let i=0;i<p.count;i++){V0(p,i)}function V0(p,i){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.13*Math.sin(x*9+y*4)*Math.cos(z*8-y*5)+.09*Math.sin(x*21+z*17+y*13)+.045*Math.sin(x*43-y*37+z*31);p.setXYZ(i,x*n,y*n,z*n);k.set('#3b6b34').lerp(new T.Color('#a5c765'),clamp(y*.55+.42+.18*Math.sin(x*15+z*13),0,1));col.push(k.r,k.g,k.b)}lf.setAttribute('color',new T.Float32BufferAttribute(col,3));{const N=lf.attributes.normal,v=new T.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);v.x+=.28*Math.sin(v.y*19+v.z*7);v.y+=.28*Math.sin(v.z*17+v.x*9);v.z+=.28*Math.sin(v.x*18+v.y*8);v.normalize();N.setXYZ(i,v.x,v.y,v.z)}}
- const tr=new Mix(),lv=new Mix();const tree=(x,z,s)=>{tr.add(new T.CylinderGeometry(.16,.28,4.4,9),'#6d5138',[x,-1.6,z],[0,0,.03],[s,s,s]);for(let q=0;q<5;q++)lv.add(lf,0,[x+Math.sin(q*2.1)*1.15*s,.9*s+q*.42*s-.2,z+Math.cos(q*2.1)*1.15*s],[q,q*2,0],[1.3*s,1.05*s,1.3*s])};
- for(let i=0;i<7;i++)tree(-RX-6-(i%3)*2.4,ZF-3+i*4.1,1+.12*(i%3));for(let i=0;i<8;i++)tree(C1+6+(i%3)*2.2,E0+1+i*5.8,1+.1*(i%3));tr.to(scene,CLOTH,false);lv.to(scene,Std({vertexColors:true,roughness:.95}),false);
+ const tr=new Mix(),LF=weld(lf),LV=[0,1,2,3].map(()=>new Mix());const tree=(x,z,s)=>{const lv=LV[(x>0?2:0)+(z>CZ?1:0)];tr.add(new T.CylinderGeometry(.16,.28,4.4,9),'#6d5138',[x,-1.6,z],[0,0,.03],[s,s,s]);for(let q=0;q<5;q++)lv.add(LF,0,[x+Math.sin(q*2.1)*1.15*s,.9*s+q*.42*s-.2,z+Math.cos(q*2.1)*1.15*s],[q,q*2,0],[1.3*s,1.05*s,1.3*s])};
+ for(let i=0;i<7;i++)tree(-RX-6-(i%3)*2.4,ZF-3+i*4.1,1+.12*(i%3));for(let i=0;i<8;i++)tree(C1+6+(i%3)*2.2,E0+1+i*5.8,1+.1*(i%3));tr.to(scene,CLOTH,false);{const m=Std({vertexColors:true,roughness:.95});for(const q of LV)q.to(scene,m,false)}
  const bt=tex(1024,320,(c,W,H)=>{c.fillStyle='#d9c69c';c.fillRect(0,0,W,H);speck(c,W,H,2500,['#cbb68a','#e6d5b0'],2,8);for(let r=0;r<3;r++){c.fillStyle='#a9744a';c.fillRect(0,r*106+88,W,12);c.fillStyle='rgba(60,40,20,.25)';c.fillRect(0,r*106+100,W,7);for(let i=0;i<14;i++){const g=c.createLinearGradient(0,r*106+18,0,r*106+74);g.addColorStop(0,'#4d7386');g.addColorStop(1,'#9fc4cf');c.fillStyle=g;c.fillRect(i*73+12,r*106+18,50,56);c.fillStyle='#e6e0cf';c.fillRect(i*73+35,r*106+18,4,56)}}});
  const bm=new T.MeshLambertMaterial({map:bt});plane(80,17,bm,[70,4.6,0],[0,-PI/2,0]);plane(60,14,bm,[-46,3,4],[0,PI/2,0]);
 }
@@ -497,9 +501,11 @@ function hairMesh(o){const m=new Mix(),c=o.hair,st=o.style;const cap=(cut,s=1.09
 
 const ST=1,TOON=false;
 // 臉部貼圖不留畫布：畫完立刻把像素拿出來。手機（尤其 iPhone）記憶體不夠時畫布會變全黑，所以畫完先檢查，黑掉就換一張畫布重畫，最後保底用膚色
-let fcC=null;function faceC(S,css,draw){let d=null;for(let n=0;n<3;n++){if(!fcC){fcC=document.createElement('canvas');fcC.width=fcC.height=S}const x=fcC.getContext('2d',{willReadFrequently:true});if(x){x.save();draw(x,S,S);x.restore();d=x.getImageData(0,0,S,S).data;if([[4,4],[S-5,S-5],[S>>1,S*.9|0]].every(([a,b])=>{const i=(b*S+a)*4;return d[i+3]>250&&d[i]+d[i+1]+d[i+2]>60}))break}d=null;fcC=null}
+let fcC=null;// 同學的臉在畫面上最多約 200 像素寬，貼圖縮成一半就夠清楚，記憶體只要四分之一
+const half2=(d,S)=>{const h=S/2,o=new Uint8ClampedArray(h*h*4);for(let y=0;y<h;y++)for(let x=0;x<h;x++)for(let c=0;c<4;c++){const i=(y*2*S+x*2)*4+c;o[(y*h+x)*4+c]=(d[i]+d[i+4]+d[i+S*4]+d[i+S*4+4]+2)>>2}return o};
+function faceC(S,css,draw,half){let d=null;for(let n=0;n<3;n++){if(!fcC){fcC=document.createElement('canvas');fcC.width=fcC.height=S}const x=fcC.getContext('2d',{willReadFrequently:true});if(x){x.save();draw(x,S,S);x.restore();d=x.getImageData(0,0,S,S).data;if([[4,4],[S-5,S-5],[S>>1,S*.9|0]].every(([a,b])=>{const i=(b*S+a)*4;return d[i+3]>250&&d[i]+d[i+1]+d[i+2]>60}))break}d=null;fcC=null}
  if(!d){const c=new T.Color(css).getHex(T.SRGBColorSpace);d=new Uint8ClampedArray(S*S*4);for(let i=0;i<d.length;i+=4){d[i]=c>>16;d[i+1]=c>>8&255;d[i+2]=c&255;d[i+3]=255}}
- return dataT(d,S,true)}
+ return half?dataT(half2(d,S),S/2,1):dataT(d,S,true)}
 function face2(o,ex){const key=(o.fid?'T'+o.fid:'')+['N',o.calm?o.rl:'',o.skin,o.eye,o.girl,o.teacher,ex].join();if(faces[key])return faces[key];const E=EX[ex],S=512,sk=new T.Color(o.skin);if(E.red)sk.lerp(new T.Color('#e2452e'),E.red*.8);if(E.pale)sk.lerp(new T.Color(E.pc||'#c4d2ea'),E.pale);const css='#'+sk.getHexString(),dk='#'+sk.clone().multiply(new T.Color('#c07a68')).getHexString(),tc=!!o.teacher&&!o.young,LN=TOON?'#22141a':'#3a2018';
  const ft_=faces[key]=faceC(S,css,x=>{x.fillStyle=css;x.fillRect(0,0,S,S);x.lineCap=x.lineJoin='round';const px=u=>S*(.5+.5*u),py=v=>S*(.5-.5*v),blob_=(u,v,rx,ry,c,a)=>{x.globalAlpha=a;x.fillStyle=c;x.beginPath();x.ellipse(px(u),py(v),rx,ry,0,0,7);x.fill();x.globalAlpha=1};
   if(TOON){for(const s of[-1,1]){blob_(s*.52,-.36,34,17,'#f0705e',E.pale?.1:.3);if(!tc){x.strokeStyle='#d9584a';x.globalAlpha=.5;x.lineWidth=4;for(let i=0;i<3;i++){x.beginPath();x.moveTo(px(s*.52)-16+i*14,py(-.33));x.lineTo(px(s*.52)-22+i*14,py(-.4));x.stroke()}x.globalAlpha=1}}}
@@ -531,7 +537,7 @@ function face2(o,ex){const key=(o.fid?'T'+o.fid:'')+['N',o.calm?o.rl:'',o.skin,o
   if(E.m=='grit'||E.m=='grin'){const u=E.m=='grin'?-14:10;x.save();x.beginPath();x.moveTo(px(0)-mw*1.2,my+u);x.quadraticCurveTo(px(0),my+(E.m=='grin'?10:-18),px(0)+mw*1.2,my+u);x.quadraticCurveTo(px(0),my+(E.m=='grin'?62:46),px(0)-mw*1.2,my+u);x.fillStyle='#fffaf0';x.fill();x.stroke();x.clip();x.lineWidth=4;x.globalAlpha=.5;for(let i=-3;i<4;i++){x.beginPath();x.moveTo(px(0)+i*mw*.36,my-30);x.lineTo(px(0)+i*mw*.36,my+60);x.stroke()}x.restore()}
   if(E.vein){x.strokeStyle='#c01c14';x.lineWidth=10;for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]]){x.beginPath();x.moveTo(px(.5)+a*9,py(.5)+b*30);x.quadraticCurveTo(px(.5)+a*9,py(.5)+b*9,px(.5)+a*30,py(.5)+b*9);x.stroke()}}
   if(E.sw)for(const[u,v]of[[-.64,.24],[.64,.32]]){x.fillStyle='rgba(180,226,255,.95)';x.strokeStyle='#3b7fb8';x.lineWidth=TOON?4:2;x.beginPath();x.moveTo(px(u),py(v)-26);x.quadraticCurveTo(px(u)+20,py(v)+10,px(u),py(v)+17);x.quadraticCurveTo(px(u)-20,py(v)+10,px(u),py(v)-26);x.fill();x.stroke()}
- E.bq&&E.bq(x,S);});ft_.nm=fcC?normalOf(fcC,256,2.2,clayH):clayN.clone();ft_.nm.repeat.set(1,1);const d0=ft_.dispose.bind(ft_);ft_.dispose=()=>{ft_.nm.dispose();d0()};return ft_}
+ E.bq&&E.bq(x,S);},!o.teacher&&!o.rl&&!o.hero);ft_.nm=fcC?normalOf(fcC,256,2.2,clayH):clayN.clone();ft_.nm.repeat.set(1,1);const d0=ft_.dispose.bind(ft_);ft_.dispose=()=>{ft_.nm.dispose();d0()};return ft_}
 /* ================================================================
    黏土人物：腰、腳踝可動的骨架，外形全部由程式捏出來
    ================================================================ */
@@ -805,7 +811,7 @@ function ui(){$('fic').hidden=!fight;const f=fight;$('acts').className=f||held?'
 function seat(){fixMine();P.x=SX;P.z=SZ;seated=true;tvK=0;yaw=0;pitch=-.04;KV.x=KV.z=0}
 function start(f,i=0,load=0){rl_go();audio();bgLoad();bgm(0,.1);clearShots();endCine();hideExtras();stage=f?9:i;equip(stage);setTheme(stage);tip(false);B.rh=B.dir=0;B.leap=B.spin=B.both=false;B.hist=[];free=f;mode='play';score=0;time=90;strikes=combo=hits=pets=parries=0;held=null;cur=rl_own();petP=0;intent=null;stopAtk();caught=0;lines=0;fight=false;php=PHP=ROLES[ROLE].hp||180;guard=gHold=false;gst=100;gRest=9;B.kv=B.pr=B.pend=0;hurt=inv=slow=zt=0;clearShots();fly=dash=null;dashCd=dodged=0;flyY=0;smug=shock=pain=0;stunT=row=wh=0;gUntil=gTry=rowAt=-9;shot.position.y=-9;TS.x=-1.5;TS.z=TZ;Object.assign(B,{hp:HPMAX,show:false,st:'',post:0,q:[],stage:0,pend:0,thr:0,same:0,side:1,p2:false,last:'',n:0});seat();showFish();setT('write',5);add(0);drawLives();ui();resetRoom();kickT=0;$('menu').hidden=$('end').hidden=true;$('hud').hidden=false;if(load){held=cur;seated=false;showFish();enterAfter(true);return}
  time=!f&&stage?60:90;$('time').textContent=time;tlx=TS.x;tlz=TS.z;loadVox(D.id);
- warm();sfx.bell();toast(f?'想怎麼玩都行':'按住摸魚！被抓到就開打',2.6)}
+ warm();prepare();sfx.bell();toast(f?'想怎麼玩都行':'按住摸魚！被抓到就開打',2.6)}
 // 先把站起來、開打會用到的材質都準備好，切換視角時才不會頓一下
 function warm(){const h=held,t=TP,v=me.g.visible;try{scene.traverse=bmTrav;held=cur;TP=true;showFish();me.g.visible=true;rend.compile(scene,cam);TP=false;showFish();rend.compile(vs,vc)}catch(e){}delete scene.traverse;held=h;TP=t;me.g.visible=v;showFish()}
 function drawLives(){}
@@ -3325,24 +3331,84 @@ const BMS=[],bmDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),
 // 合併用的材質：所有屬性都即時沿用原本的材質，但有自己的著色器，才不會每格來回切換
 const bmMat=m=>Object.create(m,{uuid:{value:T.MathUtils.generateUUID()},_listeners:{value:{},writable:true}});
 function bmBuild(){if(!rend.extensions.has('WEBGL_multi_draw'))return;scene.updateMatrixWorld();const G=new Map(),
-  // 上層有不等比縮放時，合併後的法線會有誤差，這種不合併
-  even=o=>{for(let p=o.parent;p&&p!==scene;p=p.parent){const s=p.scale;if(Math.abs(s.x-s.y)>1e-4||Math.abs(s.x-s.z)>1e-4)return false}return true},
+  // 上層有不等比縮放（例如頭）時，把縮放先算進頂點，合併後的法線才會正確；有歪斜的就不合併
+  span=o=>{const e=o.matrixWorld.elements,L=[0,4,8].map(i=>Math.hypot(e[i],e[i+1],e[i+2])),D=(a,b)=>Math.abs(e[a]*e[b]+e[a+1]*e[b+1]+e[a+2]*e[b+2]);if(Math.max(...L)-Math.min(...L)<1e-4)return[1,1,1];return D(0,4)+D(0,8)+D(4,8)<1e-6?L:null},
   top=o=>{while(o.parent&&o.parent!==scene)o=o.parent;return o},ok=new Set([...kids.map(k=>k.g),...props.map(p=>p.g)]);
  scene.traverse(o=>{const m=o.material,g=o.geometry;if(!o.isMesh||Array.isArray(m)||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial)||m.transparent||m.alphaHash||!m.depthWrite||o.renderOrder||o.children.length||m.customProgramCacheKey().startsWith('wnd'))return;
-  const t=top(o);if(t!==o&&!ok.has(t)||g.groups.length||g.morphAttributes.position||g.drawRange.count!==Infinity||o.matrixWorld.determinant()<=0||!even(o))return;for(const k in g.attributes)if(g.attributes[k].version||g.attributes[k].isInterleavedBufferAttribute)return;
+  const t=top(o);if(t!==o&&!ok.has(t)||g.groups.length||g.morphAttributes.position||g.drawRange.count!==Infinity||o.matrixWorld.determinant()<=0||!span(o))return;for(const k in g.attributes)if(g.attributes[k].version||g.attributes[k].isInterleavedBufferAttribute)return;
   const k=[m.uuid,o.castShadow,o.receiveShadow,!!g.index,Object.keys(g.attributes).sort()].join();G.has(k)?G.get(k).push(o):G.set(k,[o])});
- for(const L of G.values()){if(L.length<2)continue;let v=0,n=0;for(const o of L){v+=o.geometry.attributes.position.count;n+=o.geometry.index?o.geometry.index.count:0}const b=new T.BatchedMesh(L.length,v,n,bmMat(L[0].material));b.customDepthMaterial=bmDepth;b.castShadow=L[0].castShadow;b.receiveShadow=L[0].receiveShadow;b.frustumCulled=false;b.matrixAutoUpdate=false;
-  const I=L.map(o=>{const g=o.geometry;g.boundingSphere||g.computeBoundingSphere();b.addGeometry(g);o.bmOff=1;o.layers.disableAll();return{o,g,at:Object.values(g.attributes),on:true,e:new Float64Array(16).fill(NaN)}});scene.add(b);BMS.push({b,I,m:L[0].material,A:b._matricesTexture.image.data,c:b.castShadow,r:b.receiveShadow})}}
+ for(const L of G.values()){if(L.length<2)continue;const ix=!!L[0].geometry.index;let v=0,n=0;for(const o of L){v+=o.geometry.attributes.position.count;n+=ix?o.geometry.index.count:0}
+  // 索引多留一倍空間，之後放遠處與陰影用的精簡版
+  const b=new T.BatchedMesh(L.length,v,n*2,bmMat(L[0].material));b.customDepthMaterial=bmDepth;b.castShadow=L[0].castShadow;b.receiveShadow=L[0].receiveShadow;b.frustumCulled=false;b.matrixAutoUpdate=false;
+  const I=L.map(o=>{let g=o.geometry;const k=span(o),even=k[0]===1&&k[1]===1&&k[2]===1;if(!even){g=g.clone().scale(...k)}g.boundingSphere||g.computeBoundingSphere();b.addGeometry(g);o.bmOff=1;o.layers.disableAll();
+   return{o,g:o.geometry,bg:g,k:even?null:k.map(x=>1/x),at:Object.values(o.geometry.attributes),on:true,e:new Float64Array(16).fill(NaN),w:new T.Sphere(),R:null,z:0,r:null}});
+  I.forEach((q,i)=>{const r=b._drawRanges[i];q.v0=b._reservedRanges[i].vertexStart;q.R=[r,r,r,r]});
+  const B={b,I,m:L[0].material,A:b._matricesTexture.image.data,c:b.castShadow,r:b.receiveShadow,top:n,ix};
+  b.onBeforeRender=(r,s,c,g)=>bmList(B,c,g,false);b.onBeforeShadow=(r,o,c,sc,g)=>bmList(B,sc,g,true);scene.add(b);BMS.push(B)}}
+// 決定這一格要畫哪些零件：鏡頭外的不畫，遠的用精簡版，陰影用最精簡的；近的先畫，被擋住的就不必上色
+const bmF=new T.Frustum(),bmM=new T.Matrix4(),bmL=[],bmV=new T.Vector3();
+function bmList({b,I},c,g,sh){bmF.setFromProjectionMatrix(bmM.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));bmL.length=0;const C=bmV.setFromMatrixPosition(c.matrixWorld);
+ for(const q of I){if(!q.on||!bmF.intersectsSphere(q.w))continue;if(sh)q.r=q.R[3];else{q.z=q.w.center.distanceTo(C);q.r=q.R[lodAt(q.z-q.w.radius)]}bmL.push(q)}
+ if(!sh)bmL.sort((a,b)=>a.z-b.z);const u=g.index?g.index.array.BYTES_PER_ELEMENT:1;let n=0;for(const q of bmL){if(!q.r.count)continue;b._multiDrawStarts[n]=q.r.start*u;b._multiDrawCounts[n++]=q.r.count}b._multiDrawCount=n}
 function bmSync(){scene.updateMatrixWorld();for(const{b,I,m,c,r,A}of BMS){let dirty=false;for(let i=0;i<I.length;i++){const q=I[i],o=q.o,same=o.material===m&&o.geometry===q.g&&o.castShadow===c&&o.receiveShadow===r&&!o.renderOrder&&q.at.every(a=>!a.version);
   if(same!==!!o.bmOff){o.bmOff=same?1:0;same?o.layers.disableAll():o.layers.set(0)}
-  let on=same,p=o;for(;on&&p&&p!==scene;p=p.parent)if(!p.visible)on=false;if(!p)on=false;if(on!==q.on){q.on=on;b.setVisibleAt(i,on)}if(!on)continue;
-  const a=o.matrixWorld.elements,e=q.e;for(let j=0;j<16;j++)if(e[j]!==a[j]){e.set(a);A.set(a,i*16);dirty=true;break}}if(dirty)b._matricesTexture.needsUpdate=true}}
+  let on=same,p=o;for(;on&&p&&p!==scene;p=p.parent)if(!p.visible)on=false;if(!p)on=false;q.on=on;if(!on)continue;
+  const a=o.matrixWorld.elements,e=q.e;for(let j=0;j<16;j++)if(e[j]!==a[j]){e.set(a);A.set(a,i*16);if(q.k)for(let c=0;c<3;c++)for(let d=0;d<3;d++)A[i*16+c*4+d]*=q.k[c];q.w.copy(q.bg.boundingSphere).applyMatrix4(bmM.fromArray(A,i*16));dirty=true;break}}if(dirty)b._matricesTexture.needsUpdate=true}}
+/* ---------- 精簡模型：離鏡頭遠的零件、還有陰影，用三角形比較少的版本畫 ----------
+   頂點共用原本的，只換三角形清單。容許誤差比那個距離的一個像素還小，所以看不出差別；
+   陰影貼圖一格約 1.5 公分，誤差 6 公釐也看不出來。瀏覽器不支援就照舊畫完整版。 */
+const LOD_D=[2.4,5.5],LOD_E=[.0007,.0018,.004],lodAt=d=>d<LOD_D[0]?0:d<LOD_D[1]?1:2,LESS=new WeakMap();let lodOK=false;if(MSIMP.supported)MSIMP.ready.then(()=>{lodOK=true}).catch(()=>{}); // 不支援 WebAssembly 的裝置就用原本的模型
+// 回傳 [近中, 遠, 陰影] 三份三角形清單
+function lessTri(g,k=1){if(!lodOK)return[null,null,null];let r=LESS.get(g);if(r)return r;const P=g.attributes.position.array,N=g.attributes.normal,C=g.attributes.color,I=Uint32Array.from(g.index.array),S=MSIMP.getScale(P,3)*k,n=P.length/3,A=new Float32Array(n*6);for(let i=0;i<n;i++)for(let c=0;c<3;c++){A[i*6+c]=N?N.array[i*3+c]:0;A[i*6+3+c]=C?C.array[i*C.itemSize+c]:0}r=LOD_E.map((e,i)=>{const t=e/S,L=i<2?MSIMP.simplifyWithAttributes(I,P,3,A,6,[t*4,t*4,t*4,t*20,t*20,t*20],null,0,t)[0]:MSIMP.simplify(I,P,3,0,t)[0];return L.length<I.length*.85?L:null});r[1]??=r[0];r[2]??=r[1];LESS.set(g,r);return r}
+const JOBS=[];
+function bmLess(){for(const B of BMS)if(B.ix){const at=new Map();for(const q of B.I)JOBS.push(()=>{const m=q.o.matrixWorld.elements,k=q.k?1:Math.hypot(m[0],m[1],m[2]);if(q.R[0].count<300)return;const X=B.b.geometry.index,L=lessTri(q.bg,k);
+  L.forEach((l,i)=>{if(!l)return;if(i&&l===L[i-1]){q.R[i+1]=q.R[i];return}if(B.top+l.length>X.count)return;for(let j=0;j<l.length;j++)X.array[B.top+j]=l[j]+q.v0;q.R[i+1]={start:B.top,count:l.length};B.top+=l.length})});
+  JOBS.push(()=>{B.b.geometry.index.needsUpdate=true})}}
+// 沒有合併的零件（主角、老師、同學的臉）：畫之前換成精簡的三角形清單，畫完換回來
+function soloLess(root){root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isBatchedMesh||o.bmOff||o.lessOn)return;o.lessOn=1;JOBS.push(()=>{const g=o.geometry;if(o.bmOff||!o.parent||!g.index||g.index.count<900||g.groups.length||g.drawRange.count!==Infinity||Array.isArray(o.material))return;
+  const e=o.matrixWorld.elements,L=lessTri(g,Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10])));if(!L.some(Boolean))return;
+  if(!g.lessX){const at=l=>l&&new T.BufferAttribute(g.index.array.constructor.from(l),1),a=at(L[0]),b=L[1]===L[0]?a:at(L[1]),c=L[2]===L[1]?b:at(L[2]);g.lessX=[a,b,c];
+   // 釋放時把另外幾份清單也交給 three 一起清掉
+   g.dispose=function(){this.lessX.forEach((x,i)=>{if(x)this.attributes['less'+i]=x});T.BufferGeometry.prototype.dispose.call(this);for(let i=0;i<3;i++)delete this.attributes['less'+i]}}
+  let keep=null;const on=x=>{const g=o.geometry;if(x&&g.lessX){keep=g.index;g.index=x}},off=()=>{if(keep){o.geometry.index=keep;keep=null}};
+  o.onBeforeShadow=()=>on(o.geometry.lessX&&o.geometry.lessX[2]);o.onAfterShadow=off;
+  if(!Object.hasOwn(o,'onBeforeRender')){o.onBeforeRender=(r,s,c)=>{const d=lodAt(bmV.setFromMatrixPosition(o.matrixWorld).distanceTo(cineV.setFromMatrixPosition(c.matrixWorld))-.35);if(d&&c===cam)on(o.geometry.lessX&&o.geometry.lessX[d-1])};o.onAfterRender=off}})})}
+const cineV=new T.Vector3();
+/* ---------- 提前準備：把開打後才會用到的東西，趁摸魚時一點一點做完，打架時就不會突然停一下 ---------- */
+// 用過的顯示程式不要刪，特效消失後再出現才不用重新編譯
+const PKEEP=new WeakSet();let pN=0;function keepProgs(){const L=rend.info.programs;if(L.length===pN)return;for(const p of L)if(!PKEEP.has(p)){PKEEP.add(p);p.usedTimes++}pN=L.length}
+// 各招特效會用到的材質組合：做一個看不到的小零件先編譯（顯示卡在背景編，不擋畫面）
+const WARM=[],wmS=new T.Scene();let wmT=null;
+function warmList(){const g0=new T.BoxGeometry(.01,.01,.01),gc=g0.clone(),ga=g0.clone(),n=g0.attributes.position.count;gc.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3).fill(1),3));ga.setAttribute('color',new T.BufferAttribute(new Float32Array(n*4).fill(1),4));const gs=g0.clone();gs.setAttribute('skinIndex',new T.BufferAttribute(new Uint16Array(n*4),4));gs.setAttribute('skinWeight',new T.BufferAttribute(new Float32Array(n*4),4));
+ const t=arcT,D=T.DoubleSide,Ms=o=>new T.MeshStandardMaterial(o),Bs=o=>new T.MeshBasicMaterial(o),Dp=o=>new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,...o}),bone=new T.Bone(),
+  // [材質, 種類(空=一般 i=大量複製 c=複製加各自顏色 k=骨架), 外形, 陰影用]
+  L=[[Dp({side:T.BackSide}),'',g0,1],[Dp({side:T.BackSide}),'i',g0,1],[Dp({side:T.BackSide}),'c',g0,1],[Dp({side:D,map:t,alphaTest:.5}),'',g0,1],
+   [Std({vertexColors:true}),'c',gc],[Std({vertexColors:true}),'i',gc],[Std({}),'c',g0],[rimOn(Std({}),'#fff'),'',g0],
+   [Ms({map:t,emissiveMap:t,emissive:'#fff'}),'i',g0],[Ms({map:t,emissiveMap:t,emissive:'#fff'}),'',g0],[Ms({}),'i',g0],[Ms({}),'',g0],[Bs({transparent:true,side:T.BackSide}),'',g0],[Bs({transparent:true,side:T.BackSide,toneMapped:false}),'',g0],[Ms({transparent:true}),'',g0],[Ms({transparent:true,vertexColors:true,flatShading:true}),'',gc],
+   [rimOn(Std({vertexColors:true,flatShading:true}),'#fff'),'i',gc],[rimOn(Ms({transparent:true}),'#fff'),'k',gs],[Bs({transparent:true}),'k',gs],
+   [Bs({map:t,side:T.BackSide,toneMapped:false}),'',g0],[Bs({map:t,transparent:true,vertexColors:true,toneMapped:false}),'',ga],[Bs({transparent:true,toneMapped:false}),'i',g0],[Bs({map:t,transparent:true,side:D,toneMapped:false}),'i',g0],
+   [Bs({vertexColors:true,side:D,toneMapped:false}),'',gc],[Bs({transparent:true,side:D,toneMapped:false}),'',g0],[Bs({toneMapped:false}),'',g0],[Bs({map:t,vertexColors:true,alphaTest:.5,transparent:true,side:D,toneMapped:false}),'',gc]];
+ for(const[m,k,g,sh]of L)WARM.push(()=>{let o;if(k=='k'){o=new T.SkinnedMesh(g,m);o.bind(new T.Skeleton([bone]),new T.Matrix4())}else if(k){o=new T.InstancedMesh(g,m,1);if(k=='c')o.setColorAt(0,new T.Color('#fff'))}else o=new T.Mesh(g,m);wmS.clear();wmS.add(o);const old=rend.getRenderTarget();try{if(sh){wmT||=new T.WebGLRenderTarget(4,4);rend.setRenderTarget(wmT)}rend.compile(wmS,cam,scene)}finally{rend.setRenderTarget(old)}keepProgs()});
+ WARM.push(()=>{const o=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true}));wmS.clear();wmS.add(o);rend.compile(wmS,cam,scene);keepProgs()})}
+// 開打時全班會同時換表情：先把臉畫好，不要擠在同一格
+let prepT=null;function prepare(){if(!prepT){prepT=1;warmList();JOBS.push(...WARM.splice(0));bmLess();for(const k of kids)soloLess(k.g);for(const ex of['worry','panic','scream'])for(const k of kids)JOBS.push(()=>rend.initTexture(faceTex(k.o,ex)))}
+ const D0=D,o=tea.o;soloLess(tea.g);soloLess(me.g);for(const ex of['stern','sus','rage','smug','grit','evil','pain','shock','blink','scared','dizzy','ko'])JOBS.push(()=>{if(D===D0&&EX[ex])rend.initTexture(faceTex(o,ex))})}
+// 一格最多花 3 毫秒；打架時還沒做完就隔幾格做一件
+let jobN=0;function jobs(){if(!JOBS.length||!lodOK&&jobN++<120)return;if(fight){if(jobN++%8)return;JOBS.shift()();return}const t=performance.now();do{try{JOBS.shift()()}catch(e){console.error(e)}}while(JOBS.length&&performance.now()-t<3)}
 scene.matrixWorldAutoUpdate=false; // bmSync 已經更新過，不用再算一次
-function draw(){rl_reach();bmSync();rend.clear();rend.render(scene,cam);if(mode=='play'&&rl_in<=0&&cineT<=0&&(plumes.length||!TP&&(held||kickT>0||lpos[1]>-.6))&&blend<.3){rend.clearDepth();rend.render(vs,vc)}}
+function draw(){rl_reach();bmSync();rend.clear();rend.render(scene,cam);if(mode=='play'&&rl_in<=0&&cineT<=0&&(plumes.length||!TP&&(held||kickT>0||lpos[1]>-.6))&&blend<.3){rend.clearDepth();rend.render(vs,vc)}keepProgs()}
 scene.traverse(o=>{for(const m of[].concat(o.material||[]))if((m.isMeshBasicMaterial||m.isMeshLambertMaterial)&&m.map&&!m.transparent)gradeOn(m)});addEventListener('resize',size);size();equip(0);setTheme(0);rl_boot();showFish();tea.g.rotation.y=PI;setT('write',5);menuUi();
 {const q=/[?&]boss=(\d+)/.exec(location.search);if(q){const i=clamp(+q[1]-1,0,9);SV={stage:i,fish:'tilapia',done:!!(SV&&SV.done)};menuUi()}}
-let last=0;function loop(t){requestAnimationFrame(loop);if(window.__hold)return;if(paused){last=t;draw();return}const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();if(dt>0){avg+=(dt-avg)*.04;if((adj+=dt)>2){adj=0;if(avg>.026&&PR>.9){PR=Math.max(.9,PR*.85);rend.setPixelRatio(PR);size()}}}}
-let avg=.016,adj=0;
+let last=0;function loop(t){requestAnimationFrame(loop);if(window.__hold)return;
+ // 高更新率的手機、平板只畫一半：每秒 60 張已經很順，少發熱就不會越玩越慢
+ if(COARSE&&t-last<10)return;
+ if(paused){last=t;draw();return}const dt=Math.min(.05,(t-last)/1000||0),raw=t-last;last=t;update(dt);draw();if(mode=='play')jobs();if(raw<250)tune(raw)}
+const COARSE=matchMedia('(pointer:coarse)').matches;
+/* ---------- 自動調畫質：連續兩秒低於約 50 張才降一級，先省看不出來的 ----------
+   降到底都沒變快，代表卡的不是畫面（例如手機省電模式鎖 30 張），就恢復原本的畫質。 */
+const PR0=PR,QL=[{p:1,s:1},{p:1,s:2},{p:.86,s:2},{p:.74,s:2},{p:.62,s:2,m:1024}];let qi=0,qs=0,qn=0,qbad=0,q0=0,qoff=false,frN=0;
+function setQ(i){qi=i;const q=QL[i],p=Math.max(Math.min(.9,PR0),PR0*q.p),m=q.m||2048;if(Math.abs(p-PR)>.01){PR=p;rend.setPixelRatio(PR);size()}rend.shadowMap.autoUpdate=q.s==1;if(sun.shadow.mapSize.x!==m){sun.shadow.mapSize.set(m,m);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
+function tune(ms){frN++;if(QL[qi].s==2)rend.shadowMap.needsUpdate=!(frN&1);if(qoff||mode!='play'||document.hidden)return;qs+=ms;if(++qn<20||qs<1000)return;const a=qs/qn;qs=qn=0;if(a<20){qbad=0;return}if(++qbad<2)return;qbad=0;if(!qi)q0=a;if(qi<QL.length-1)setQ(qi+1);else{qoff=true;if(a>q0*.92)setQ(0)}}
 /* ---------- 載入頁：只等一開始看得到的教室、主角和手上的魚；音樂、語音、開打的材質留到摸魚時再載入 ---------- */
 async function boot(){const L=window.__ld,sleep=t=>new Promise(r=>setTimeout(r,t));
  try{const ft=themeFont&&Promise.race([themeFont,sleep(2500)]);bmBuild();await sleep(0);
@@ -3351,7 +3417,7 @@ async function boot(){const L=window.__ld,sleep=t=>new Promise(r=>setTimeout(r,t
   for(let i=0;i<150&&rend.info.programs.some(p=>!p.isReady());i++)await sleep(16);await ft;await sleep(0);update(0);draw()}catch(e){console.error(e)}
  requestAnimationFrame(t=>{last=t;loop(t)});L&&L.end()}
 // 開始遊戲後才在背景抓：這一關的語音和音樂由 start() 先抓，之後一個一個抓其他老師的，不搶網路
-let bgOn=0;async function bgLoad(){if(bgOn)return;bgOn=1;const nap=t=>new Promise(r=>setTimeout(r,t));await nap(500);while(LAZY.length){LAZY.shift()();await nap(40)}for(const f of FISH)if(!(f.id in fishRaw)){fishM[f.id];await nap(60)}await nap(1000);for(const{id}of BOSS)for(const k of[id,id+'2'])if(VOX[k]&&VB[k]===undefined)await grab('audio/voice/'+k+'.mp3?v=3').catch(()=>{})}
+let bgOn=0;async function bgLoad(){if(bgOn)return;bgOn=1;const nap=async t=>{do await new Promise(r=>setTimeout(r,t));while(fight)};await nap(500);while(LAZY.length){LAZY.shift()();await nap(40)}for(const f of FISH)if(!(f.id in fishRaw)){fishM[f.id];await nap(60)}await nap(1000);for(const{id}of BOSS)for(const k of[id,id+'2'])if(VOX[k]&&VB[k]===undefined)await grab('audio/voice/'+k+'.mp3?v=3').catch(()=>{})}
 boot();
-window.__moyu={get zt(){return zt},get clock(){return clock},get ROLE(){return ROLE},setRole:i=>setRole(i),ROLES,FISH,fishM,rlPick:(i,d)=>rl_pick(i,d),rlA:v=>{rl_a=v;rl_av=0;rl_swp=null},get rlIn(){return rl_in},get cur(){return cur},goHome:()=>goHome(),get rlArms(){rl_reach();return{A:rl_arms,L:RL_AL,vc}},RL_IDLE,get rlS(){return{held,blend,guard,atk,swing}},setView:v=>setView(v),hurtBoss:d=>hurtBoss(d),scene,cam,rend,tea_:()=>tea,me,kids,person,settle,GRD,T,BOSS,SP,hz,pjs,mobs,VOX,VB,say,start,resume,castSp,equip,setTheme,startFight,won,pause,unpause,cast:castSp,mvw:(k,f)=>{B.q=[];mvWind(D.mv[k],B.hp/HPMAX,f)},get D(){return D},get stage(){return stage},get after(){return after},get hasKey(){return hasKey},hub:i=>hub(i),get hubD(){return hubD},get wep(){return eraser2},get SV(){return SV},get LV(){return LV},get dot(){return{brn,acd,pinT,pinY,gst}},get cine(){return cineT},setCine:v=>cineT=v,get paused(){return paused},get pois(){return pois},get lev(){return lev},get SV(){return SV},get hs(){return hs},get yaw(){return yaw},setYaw:v=>yaw=v,setHeld:()=>{held=cur;showFish()},setInv:v=>inv=v,pressGuard,pressDodge,go,MUS,sfx,audio,bgm,get ac(){return ac},get mbus(){return mbus},get sbus(){return sbus},get gst(){return gst},setGst:v=>gst=v,get guard(){return guard},pattern,wind:k=>{B.q=[];windup(k,B.hp/HPMAX,1)},info:()=>({c:rend.info.render.calls,t:rend.info.render.triangles,tex:rend.info.memory.textures}),me,get tea(){return tea},cam,kill:0,get fly(){return fly},props,update,draw,P,TS,B,shots,kids,get dbg(){return{stunT,guardT,win,gl:gUntil-clock,wh,cueAgo:clock-cueAt,row,inv}},get s(){return{mode,score,strikes,held:held&&held.n,seated,hits,pets,parries,dodged,php:Math.round(php),boss:Math.round(B.hp),st:B.st,fight}},PCS,fx,SG,setView,get TP(){return TP},needFish,setHs:v=>hs=v,bust,setPet:v=>{petHeld=v;intent=v?'pet':null},setFish:i=>{cur=FISH[i];showFish()},setPhp:v=>php=v,get atk(){return atk},get seq(){return seq},pressAtk};
+window.__moyu={get zt(){return zt},get clock(){return clock},get ROLE(){return ROLE},setRole:i=>setRole(i),ROLES,FISH,fishM,rlPick:(i,d)=>rl_pick(i,d),rlA:v=>{rl_a=v;rl_av=0;rl_swp=null},get rlIn(){return rl_in},get cur(){return cur},goHome:()=>goHome(),get rlArms(){rl_reach();return{A:rl_arms,L:RL_AL,vc}},RL_IDLE,get rlS(){return{held,blend,guard,atk,swing}},setView:v=>setView(v),hurtBoss:d=>hurtBoss(d),scene,cam,rend,tea_:()=>tea,me,kids,person,settle,GRD,T,BOSS,SP,hz,pjs,mobs,VOX,VB,say,start,resume,castSp,equip,setTheme,startFight,won,pause,unpause,cast:castSp,mvw:(k,f)=>{B.q=[];mvWind(D.mv[k],B.hp/HPMAX,f)},get D(){return D},get stage(){return stage},get after(){return after},get hasKey(){return hasKey},hub:i=>hub(i),get hubD(){return hubD},get wep(){return eraser2},get SV(){return SV},get LV(){return LV},get dot(){return{brn,acd,pinT,pinY,gst}},get cine(){return cineT},setCine:v=>cineT=v,get paused(){return paused},get pois(){return pois},get lev(){return lev},get SV(){return SV},get hs(){return hs},get yaw(){return yaw},setYaw:v=>yaw=v,setHeld:()=>{held=cur;showFish()},setInv:v=>inv=v,pressGuard,pressDodge,go,MUS,sfx,audio,bgm,get ac(){return ac},get mbus(){return mbus},get sbus(){return sbus},get gst(){return gst},setGst:v=>gst=v,get guard(){return guard},pattern,wind:k=>{B.q=[];windup(k,B.hp/HPMAX,1)},jobs:()=>JOBS,runJobs:()=>{lodOK=!!MSIMP.supported;while(JOBS.length)JOBS.shift()()},setQ,get Q(){return{qi,PR,qoff}},tune,BMS,info:()=>({c:rend.info.render.calls,t:rend.info.render.triangles,tex:rend.info.memory.textures}),me,get tea(){return tea},cam,kill:0,get fly(){return fly},props,update,draw,P,TS,B,shots,kids,get dbg(){return{stunT,guardT,win,gl:gUntil-clock,wh,cueAgo:clock-cueAt,row,inv}},get s(){return{mode,score,strikes,held:held&&held.n,seated,hits,pets,parries,dodged,php:Math.round(php),boss:Math.round(B.hp),st:B.st,fight}},PCS,fx,SG,setView,get TP(){return TP},needFish,setHs:v=>hs=v,bust,setPet:v=>{petHeld=v;intent=v?'pet':null},setFish:i=>{cur=FISH[i];showFish()},setPhp:v=>php=v,get atk(){return atk},get seq(){return seq},pressAtk};
 }
