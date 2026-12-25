@@ -8,7 +8,7 @@ const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 
 /* ---------- 可選學生 ----------
    st：攻擊、攻速、防禦、血量。均衡的總和 12；越偏科總和越高（13、14），但一定有兩項特別低。
-   攻擊看每秒傷害（DPS）：1＝36、3＝50、4＝55、5＝60、10＝150（只有操雲，換來一擋就破防、體力 1，被打到就倒）。用固定目標連打量出來的，改招式後要重量 */
+   攻擊看每秒傷害（DPS）：1＝25、3＝50、4＝55、5＝60、10＝150（只有操雲，換來一擋就破防、體力 1，被打到就倒）。用固定目標連打量出來的，改招式後要重量 */
 var ROLE=0;
 const ROLES=[
  {id:'sword',name:'吳郭宇',weapon:'單手劍',fish:'tilapia',desc:'攻守均衡，最好上手。',st:[3,3,3,3]},
@@ -2615,13 +2615,13 @@ const WPD=[null,
   PRE:{LL:{n:'掠影',post:25},LH:{n:'滑翔',heal:10},HL:{n:'逆風',push:1,m:1.12},HH:{n:'穿雲',m:1.33}},MID:{L:{n:'輕',m:1,d:.85},H:{n:'狠',m:1.25,d:1}},
   FIN:{LL:{n:'飛魚亂舞',d:.84,h:[.14,.28,.42,.56,.7,.86],m:.53,w:4.5,post:35,k:'flurry',s:'f0',hs:.03},LH:{n:'貼水一閃',d:.66,h:[.55],m:2.45,w:1.1,post:30,k:'dash',s:'f1',v:6.5},HL:{n:'迴游飛鏢',d:.74,h:[.36,.68],m:1.2,w:1.3,post:30,k:'spin',s:'f2',hs:.07,orb:1},HH:{n:'飛魚流星',d:.98,h:[.62],m:3.5,w:1.4,post:42,k:'leap',s:'f3'}},
   AUTO:{n:'繞背爆擊',d:.4,h:[.36],m:2.2,w:2,post:30,k:'crit',s:'au',hs:.16,v:.6,crit:1}},
- // 雙手重劍（草魚）：DPS 約 150（其他人 36～60），但整整慢一拍；gd 8＝普通格擋任何一下都破防。w 管破防、rw 管連砍上限
+ // 雙手重劍（草魚）：DPS 約 150（其他人 25～60），但整整慢一拍；gd 8＝普通格擋任何一下都破防。w 管破防、rw 管連砍上限
  {ck:'wp4',dm:2.78,rg:4.1,gd:8,dv:9.8,sp:.78,pr:1.35,seq:['甩','砸'],hit:['啪轟！','轟隆！'],tip:'。雙手重劍：揮得很慢，看準空檔先往後拉再甩；晚一點按格擋也來得及，多用側閃',
   L:{d:1,h:[.6],m:2.3,w:2.5,rw:1,ex:1.05,v:.7,hs:.13},H:{d:1.5,h:[.62],m:4.9,w:3,rw:1.3,ex:1.5,v:.8,hs:.2},
   PRE:{LL:{n:'撥草',post:30},LH:{n:'吞塘',heal:12},HL:{n:'推浪',push:1.5,m:1.1},HH:{n:'壓境',m:1.33}},MID:{L:{n:'厚',m:1,d:.9},H:{n:'蠻',m:1.25,d:1}},
   FIN:{LL:{n:'草魚三連甩',d:2.3,h:[.32,.58,.84],m:3.35,w:4.5,rw:3,post:60,k:'flurry',s:'f0',hs:.13},LH:{n:'翻塘重摔',d:1.75,h:[.64],m:8,w:3,rw:2,post:70,k:'leap',s:'f1',hs:.24},HL:{n:'大草原迴旋',d:1.7,h:[.56],m:7,w:3,rw:2,post:62,k:'spin',s:'f2',hs:.22},HH:{n:'鎮塘巨甩',d:2.15,h:[.66],m:11,w:3.4,rw:2.4,post:85,k:'giant',s:'f3',hs:.28}}},
- // 盾劍（比目魚）：傷害約是單手劍的六成、慢一點，換來不會被破防
- {ck:'wp5',dm:1.1,rg:1.95,gd:0,dv:11.5,sp:.88,pr:1.1,bt:.3,seq:['拍','撞'],hit:['啪！','砰！'],tip:'。盾劍：按住格擋不會被破防，紅光也只扣少量體力；傷害很低，擋住之後再打',
+ // 盾劍（比目魚）：每秒傷害是單手劍的一半（使用者指定）、慢一點，換來不會被破防
+ {ck:'wp5',dm:.75,rg:1.95,gd:0,dv:11.5,sp:.88,pr:1.1,bt:.3,seq:['拍','撞'],hit:['啪！','砰！'],tip:'。盾劍：按住格擋不會被破防，紅光也只扣少量體力；傷害很低，擋住之後再打',
   L:{d:.44,h:[.42],m:.58,w:1,ex:.6,v:.9,hs:.04},H:{d:.78,h:[.5],m:1.25,w:1.15,ex:.72,v:1.2,hs:.08},
   PRE:{LL:{n:'伏沙',post:25},LH:{n:'潛底',heal:12},HL:{n:'推潮',push:1.4,m:1.08},HH:{n:'硬殼',m:1.28}},MID:{L:{n:'平',m:1,d:.88},H:{n:'扁',m:1.22,d:1}},
   FIN:{LL:{n:'連環盾拍',d:1.15,h:[.2,.4,.6,.8],m:.5,w:3.4,post:34,k:'flurry',s:'f0',hs:.04},LH:{n:'翻身蓋壓',d:1,h:[.58],m:2.7,w:1.4,post:38,k:'leap',s:'f1',hs:.12},HL:{n:'貼地迴旋',d:.92,h:[.38,.64],m:1.2,w:1.4,post:32,k:'spin',s:'f2',hs:.07},HH:{n:'沙底重撞',d:1.15,h:[.6],m:3.3,w:1.6,post:46,k:'dash',s:'f3',v:4.5,hs:.14}}}];
@@ -2872,8 +2872,6 @@ function wp_flr(dt){if(wp_r()!=1)return;const q=wpL||WPV[1].il;for(let i=0;i<3;i
 function wp_tr(A){for(const h of A.hits)if(swing>h-.17&&swing<h+.12)return true;return false}
 function wp_tr2(){const Q_=wpT2,on=TP&&atk&&atk.wp&&held&&me.g.visible&&me.off&&wp_r()==1&&wp_tr(atk);if(on){me.g.updateMatrixWorld(true);const s=.25+held.len*.29;tA.set(0,0,s*.15).applyMatrix4(me.off.matrixWorld);tB.set(0,0,s*wp_tipX()).applyMatrix4(me.off.matrixWorld);Q_.h.unshift([tA.x,tA.y,tA.z,tB.x,tB.y,tB.z])}else Q_.h.pop();if(Q_.h.length>Q_.n)Q_.h.length=Q_.n;Q_.m.visible=Q_.h.length>1;if(!Q_.m.visible)return;
  const p=Q_.m.geometry.attributes.position,c=Q_.m.geometry.attributes.color,C=WP_TR[1];for(let i=0;i<Q_.n;i++){const h=Q_.h[Math.min(i,Q_.h.length-1)],k=Math.max(0,1-i/Q_.h.length);p.setXYZ(i*2,h[0],h[1],h[2]);p.setXYZ(i*2+1,h[3],h[4],h[5]);c.setXYZW(i*2,C[0],C[1],C[2],k*.35);c.setXYZW(i*2+1,C[3],C[4],C[5],k*.95)}p.needsUpdate=c.needsUpdate=true}
-// 選角卡片的能力條（攻擊、速度、距離、防禦）照實測數值
-if(typeof ROLES!='undefined')[[3,3,3,3,3],[2,4,3,3,1],[5,1,4,5,5],[2,5,3,1,2],[10,1,10,0,10]].forEach((v,i)=>ROLES[i]&&(ROLES[i].st=v));
 wpT2=mkTrail();wpT2.m.visible=false;
 for(const k in SP)SP[k].id=k;
 const h_=(a,b)=>B.hp/HPMAX<=.5?b:a,yawL=()=>(P.x*13+P.z*7|0)%2==0;
