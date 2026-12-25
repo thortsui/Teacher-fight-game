@@ -6,15 +6,17 @@ const $=i=>document.getElementById(i), T=THREE, R=Math.random, rnd=(a,b)=>a+R()*
 const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 
 
-/* ---------- 可選學生 ---------- */
+/* ---------- 可選學生 ----------
+   st：攻擊、攻速、防禦、血量。均衡的總和 12；越偏科總和越高（13、14），但一定有兩項特別低。
+   攻擊看每秒傷害（DPS）：1＝36、3＝50、4＝55、5＝60、10＝150（只有操雲，換來一擋就破防、體力 75）。用固定目標連打量出來的，改招式後要重量 */
 var ROLE=0;
 const ROLES=[
  {id:'sword',name:'吳郭宇',weapon:'單手劍',fish:'tilapia',desc:'攻守均衡，最好上手。',st:[3,3,3,3]},
- {id:'dual',name:'白代瑜',weapon:'雙刀',fish:'ribbon',desc:'出手快、連斬多，完美格擋後接旋轉連斬。',st:[3,4,3,2]},
- {id:'great',name:'齊予',weapon:'重劍',fish:'sail',desc:'又慢又重，按住重打可以蓄力，守得最穩。',st:[5,1,5,5]},
- {id:'dagger',name:'霏迂',weapon:'小刀',fish:'flying',desc:'動作最快，重打射出飛魚，完美格擋會閃到老師背後。',st:[2,5,1,1]},
- {id:'carp',name:'操雲',weapon:'雙手重劍',fish:'grass',desc:'掄起整條草魚大力甩出去。揮得慢、守不住，但打得最遠也最痛。體力只有 75，金圈較晚出現，但晚一點按也算完美格擋。',st:[10,1,10,0,10],need:3,hp:75,cue:.26,late:.12},
- {id:'shield',name:'匹木予',weapon:'盾劍',fish:'flounder',desc:'把比目魚當盾牌。按住格擋不會被破防，紅光也只扣少量體力；傷害很低、動作不快，擋穩了再打。',st:[2,2,2,10,2],need:3}];
+ {id:'dual',name:'白代瑜',weapon:'雙刀',fish:'ribbon',desc:'出手快、連斬多，完美格擋後接旋轉連斬。防禦和血量都偏低。',st:[4,5,2,2],hp:150},
+ {id:'great',name:'齊予',weapon:'重劍',fish:'sail',desc:'又慢又重，按住重打可以蓄力，守得很穩。血量偏低。',st:[5,1,5,2],hp:150},
+ {id:'dagger',name:'霏迂',weapon:'小刀',fish:'flying',desc:'動作最快，重打射出飛魚，完美格擋會閃到老師背後。普通防禦很弱，血量也低。',st:[4,7,1,2],hp:150},
+ {id:'carp',name:'操雲',weapon:'雙手重劍',fish:'grass',desc:'掄起整條草魚大力甩出去。揮得慢，普通格擋被打中一下就破防，但打得最遠也最痛。體力只有 75，金圈較晚出現，但晚一點按也算完美格擋。',st:[10,1,0,1],need:3,hp:75,cue:.26,late:.12},
+ {id:'shield',name:'匹木予',weapon:'盾劍',fish:'flounder',desc:'把比目魚當盾牌。按住格擋不會被破防，紅光也只扣少量體力；傷害很低、動作不快，擋穩了再打。',st:[1,2,8,3],need:3}];
 /* ---------- 魚的種類：w=出現權重 len=長度 pow=擊飛力 ---------- */
 const FISH=[
  {id:'tilapia',n:'吳郭魚',c:'#7d8c94',b:'#dfe5e2',h:.2,len:.85,pow:1,pts:10,w:30},
@@ -790,6 +792,7 @@ const vp=[...POSE.idle];let lpos=[-.5,-.7,-.7];
 /* ---------- 狀態 ---------- */
 const PAR_HP=5; // 完美格擋回復的體力（開打後不能摸魚回血）
 let mode='menu',free=false,score=0,time=90,strikes=0,cur=FISH[0],held=null,petHeld=false,petP=0,intent=null,seated=true,swing=-1,combo=0,comboT=0,hits=0,pets=0,parries=0,caught=0,yaw=0,pitch=-.04,blend=0,open=0,shake=0,clock=0,toastT=0,expo=0,pulse=0;
+let prac=0; // 自由練習：體力無限、不掉鑰匙、不存進度
 let PHP=180; // 體力上限，每位學生可以不同（ROLES 的 hp）
 let fight=false,php=PHP,guard=false,gHold=false,gst=100,gRest=9,gShown=-1,guardT=9,win=.26,lastG=-9,inv=0,hurt=0,slow=0,flash=0,lock=true,lookT=0,bob=0;
 let best=0,dex={};try{best=+localStorage.getItem('moyu-best')||0;dex=JSON.parse(localStorage.getItem('moyu-dex')||'{}')||{}}catch(e){}
@@ -809,19 +812,19 @@ function setT(s,t){TS.s=s;TS.t=t;const e=$('stat'),g=$('edge');const c=s=='warn'
 function fishBar(){const d=1-gst/100;$('fbite').childNodes.forEach((c,i)=>c.setAttribute('r',15*clamp(d*6-i,0,1)));$('fbody').setAttribute('fill',gst<35?'#ff4a3a':'#ff9a3c');$('fic').setAttribute('aria-label','魚的完整度 '+Math.round(gst)+'%')}
 function ui(){$('fic').hidden=!fight;const f=fight;$('acts').className=f||held?'fight':'';$('hit').hidden=$('heavy').hidden=$('seq').hidden=$('dodge').hidden=!held;$('guard').hidden=$('lock').hidden=$('hpc').hidden=!f;$('stat').hidden=f;$('pet').hidden=f||!!after;$('tcard').hidden=free||f||!!after;$('boss').hidden=!(f&&B.show)}
 function seat(){fixMine();P.x=SX;P.z=SZ;seated=true;tvK=0;yaw=0;pitch=-.04;KV.x=KV.z=0}
-function start(f,i=0,load=0){rl_go();audio();bgLoad();bgm(0,.1);clearShots();endCine();hideExtras();stage=f?9:i;equip(stage);setTheme(stage);tip(false);B.rh=B.dir=0;B.leap=B.spin=B.both=false;B.hist=[];free=f;mode='play';score=0;time=90;strikes=combo=hits=pets=parries=0;held=null;cur=rl_own();petP=0;intent=null;stopAtk();caught=0;lines=0;fight=false;php=PHP=ROLES[ROLE].hp||180;guard=gHold=false;gst=100;gRest=9;B.kv=B.pr=B.pend=0;hurt=inv=slow=zt=0;clearShots();fly=dash=null;dashCd=dodged=0;flyY=0;smug=shock=pain=0;stunT=row=wh=0;gUntil=gTry=rowAt=-9;shot.position.y=-9;TS.x=-1.5;TS.z=TZ;Object.assign(B,{hp:HPMAX,show:false,st:'',post:0,q:[],stage:0,pend:0,thr:0,same:0,side:1,p2:false,last:'',n:0});seat();showFish();setT('write',5);add(0);drawLives();ui();resetRoom();kickT=0;$('menu').hidden=$('end').hidden=true;$('hud').hidden=false;if(load){held=cur;seated=false;showFish();enterAfter(true);return}
+function start(f,i=0,load=0,pr=0){prac=pr;rl_go();audio();bgLoad();bgm(0,.1);clearShots();endCine();hideExtras();stage=f?9:i;equip(stage);setTheme(stage);tip(false);B.rh=B.dir=0;B.leap=B.spin=B.both=false;B.hist=[];free=f;mode='play';score=0;time=90;strikes=combo=hits=pets=parries=0;held=null;cur=rl_own();petP=0;intent=null;stopAtk();caught=0;lines=0;fight=false;php=PHP=ROLES[ROLE].hp||180;guard=gHold=false;gst=100;gRest=9;B.kv=B.pr=B.pend=0;hurt=inv=slow=zt=0;clearShots();fly=dash=null;dashCd=dodged=0;flyY=0;smug=shock=pain=0;stunT=row=wh=0;gUntil=gTry=rowAt=-9;shot.position.y=-9;TS.x=-1.5;TS.z=TZ;Object.assign(B,{hp:HPMAX,show:false,st:'',post:0,q:[],stage:0,pend:0,thr:0,same:0,side:1,p2:false,last:'',n:0});seat();showFish();setT('write',5);add(0);drawLives();ui();resetRoom();kickT=0;$('menu').hidden=$('end').hidden=true;$('hud').hidden=false;if(load){held=cur;seated=false;showFish();enterAfter(true);return}
  time=!f&&stage?60:90;$('time').textContent=time;tlx=TS.x;tlz=TS.z;loadVox(D.id);
- warm();prepare();sfx.bell();toast(f?'想怎麼玩都行':'按住摸魚！被抓到就開打',2.6)}
+ warm();prepare();sfx.bell();toast(f?'想怎麼玩都行':prac?'自由練習：體力無限，按住摸魚！':'按住摸魚！被抓到就開打',2.6);$('hpc').classList.toggle('inf',!!prac)}
 // 先把站起來、開打會用到的材質都準備好，切換視角時才不會頓一下
 function warm(){const h=held,t=TP,v=me.g.visible;try{scene.traverse=bmTrav;held=cur;TP=true;showFish();me.g.visible=true;rend.compile(scene,cam);TP=false;showFish();rend.compile(vs,vc)}catch(e){}delete scene.traverse;held=h;TP=t;me.g.visible=v;showFish()}
 function drawLives(){}
 const icon=(c,on)=>`<svg viewBox="0 0 60 32"><path d="M4 5 16 16 4 27c14 0 14-5 20-3 14 6 28 0 33-8C52 8 38 2 24 8 18 10 18 5 4 5Z" fill="${on?c:'#0005'}"/>${on?'<circle cx="46" cy="14" r="2.6" fill="#17352b"/>':''}</svg>`;
 const dexHtml=()=>FISH.map(f=>`<div>${RL_SH[f.id]&&dex[f.id]?rl_ico(f.id):icon(f.c,dex[f.id])}${dex[f.id]?f.n:'還沒摸到'}</div>`).join('');
 function finish(ok,ko){const wasFight=fight;endCine();if(wasFight&&!ok&&!paused)say('w');after=0;tip(false);bgm(0,1.2);mode='end';petHeld=guard=gHold=false;intent=null;joy.x=joy.y=0;fight=false;clearShots();hurt=0;fly=null;flyY=0;resetRoom();setT('write',9);TS.x=-1.5;TS.z=TZ;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}
- const nb=score>best;if(nb)best=score;save();$('hud').hidden=true;$('end').hidden=false;
- $('etitle').textContent=ko?'全校老師都被魚打倒了！畢業快樂':!ok?(wasFight?`輸給${D.t}，去走廊罰站`:'被叫去走廊罰站'):score<150?'下課！摸魚學徒':score<400?'下課！摸魚達人':'下課！摸魚大師';
- $('escore').textContent=score;$('einfo').textContent=`摸到 ${pets} 條魚，打中 ${hits} 次${wasFight?`，格擋 ${parries} 次、側閃 ${dodged} 次`:''}。${nb?'新紀錄！':'最高紀錄 '+best}${recNew?'　新學生「操雲」「匹木予」解鎖了！':''}`;recNew=0;
- $('dex').innerHTML=dexHtml();sfx.bell();$('again').textContent=!free&&SV?'回到走廊':'再上一節課'}
+ const nb=!prac&&score>best;if(nb)best=score;save();$('hud').hidden=true;$('end').hidden=false;
+ $('etitle').textContent=prac&&ok?`練習完成，打倒${D.t}！`:ko?'全校老師都被魚打倒了！畢業快樂':!ok?(wasFight?`輸給${D.t}，去走廊罰站`:'被叫去走廊罰站'):score<150?'下課！摸魚學徒':score<400?'下課！摸魚達人':'下課！摸魚大師';
+ $('escore').textContent=score;$('einfo').textContent=`摸到 ${pets} 條魚，打中 ${hits} 次${wasFight?`，格擋 ${parries} 次、側閃 ${dodged} 次`:''}。${prac?'練習不計紀錄':nb?'新紀錄！':'最高紀錄 '+best}${recNew?'　新學生「操雲」「匹木予」解鎖了！':''}`;recNew=0;
+ $('dex').innerHTML=dexHtml();sfx.bell();$('again').textContent=prac?'再練一次':SV?'回到走廊':'再上一節課'}
 
 /* ---------- 粉筆：紅色圓柱預警 → 直線飛行，不追蹤 ---------- */
 const laneG=new T.CylinderGeometry(1,1,1,18,1,true),shots=[],CH=['#ffffff','#ffe15a','#ff9fb4','#9fe0ff','#ffffff'];
@@ -925,7 +928,7 @@ function shBlock(x,z,dmg,push,kind){const g=kind=='G',p=eye(.75,-.05);boomP(p[0]
 function blockHit(x,z,dmg,push,kind){{const p=eye(.7,-.05);boomP(p[0],p[1],p[2],'me',{n:9,v:3.4,s:.13});octo(p[0],p[1],p[2],'me',1.9,.26,1)}gst=Math.max(0,gst-(kind=='W'?36:kind=='w'?19:13)*wp_gd());gRest=0;const p=eye(.85,-.05);for(let i=0;i<(gst?5:16);i++)pop('●','#ffffff',p,.06,[rnd(-1.6,1.6),rnd(-.2,1.8),rnd(-1.6,1.6)],.5);
  if(gst>0){knock(x,z,push*.4);inv=.1;shake=Math.max(shake,.12);flash=Math.max(flash,.25);sfx.blockF();if(gst<35)sfx.weak();if(gst<35)toast('魚快被打爛了！',.7);return'block'}
  guard=false;guardT=9;gbT=1.8;stunT=.9;stopAtk();hitMe(dmg);knock(x,z,push);inv=.9;shake=.5;hurt=.4;sfx.crush();toast('魚被打爛，破防了！',1.3);return'crush'}
-function hitMe(d){php=Math.max(0,php-d)}
+function hitMe(d){if(!prac)php=Math.max(0,php-d)}
 function eye(d,y=0){return[P.x-Math.sin(yaw)*d,(TP?1.18:1.5)+y+(TP?flyY:0),P.z-Math.cos(yaw)*d]}
 
 /* ---------- 老師王戰 ---------- */
@@ -934,7 +937,7 @@ function tip(on){$('tip').hidden=!on;$('guard').classList.toggle('tip',on);if(on
 // 點一下提示面板就關掉，老師馬上開始
 function tipOff(){if($('tip').hidden||cineT>0)return false;tip(false);if(B.st=='intro')B.t=Math.min(B.t,.25);return true}
 $('tip').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();tipOff()});
-function startFight(){lazyAll();if(!free&&stage>svOpen()){SV={stage:0,...SV,open:stage,v:2};putSave()}if(!free&&stage>rec.top){const o=rl_open();rec.top=stage;putRec();if(rl_open()>o)recNew=1}fight=true;B.used={};B.ft=0;B.iz=B.izT=0;B.t0=clock;B.dueT=0;B.big=B.bk=0;after=0;cineAt={};spamT=-9;B.arm=0;B.chain=B.keep=B.re=B.fol=0;B.mv=B.path=null;B.hr=null;seated=false;intent=null;petHeld=false;$('edge').className='';bgm(1);B.st='intro';B.t=stage==0?TIP:.9;tip(stage==0);startCine(D.t,D.sub,'i',1.5);B.cr=0;lock=true;$('lock').classList.add('on');flood(bossD,P.x,P.z);ui();sfx.look();kids.forEach(k=>{k.wait=rnd(.3,1.2)+Math.min(Math.hypot(k.x-TS.x,k.z-TS.z),Math.hypot(k.x-P.x,k.z-P.z))*.12})}
+function startFight(){lazyAll();if(!prac&&stage>svOpen()){SV={stage:0,...SV,open:stage,v:2};putSave()}if(!prac&&stage>rec.top){const o=rl_open();rec.top=stage;putRec();if(rl_open()>o)recNew=1}fight=true;B.used={};B.ft=0;B.iz=B.izT=0;B.t0=clock;B.dueT=0;B.big=B.bk=0;after=0;cineAt={};spamT=-9;B.arm=0;B.chain=B.keep=B.re=B.fol=0;B.mv=B.path=null;B.hr=null;seated=false;intent=null;petHeld=false;$('edge').className='';bgm(1);B.st='intro';B.t=stage==0?TIP:.9;tip(stage==0);startCine(D.t,D.sub,'i',1.5);B.cr=0;lock=true;$('lock').classList.add('on');flood(bossD,P.x,P.z);ui();sfx.look();kids.forEach(k=>{k.wait=rnd(.3,1.2)+Math.min(Math.hypot(k.x-TS.x,k.z-TS.z),Math.hypot(k.x-P.x,k.z-P.z))*.12})}
 // 型態切換中：無敵，而且不會被打斷
 const morph=()=>['burst','runback','grab','phase'].includes(B.st),boardD=new Float32Array(GW*GH),BZ=ZF+1;
 // 衝擊波：把玩家、同學、桌椅往外震開（不扣血）
@@ -1129,7 +1132,7 @@ addEventListener('keydown',e=>{if(mode!='play'||e.ctrlKey||e.metaKey)return;cons
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='KeyE'||e.code=='KeyL')wp_hold(0,e.code);if(e.code=='KeyJ')petHeld=false;if(e.code=='KeyK')gHold=guard=false});
 addEventListener('blur',()=>{wp_hold(0);bq_in.length=0;for(const k in keys)keys[k]=0;petHeld=guard=gHold=false});
 for(const v of['contextmenu','gesturestart','dblclick'])document.addEventListener(v,e=>e.preventDefault());
-$('play').onclick=()=>{if(!$('cont').hidden&&!$('play').dataset.c){$('play').dataset.c=1;$('play').textContent='再按一次：清除進度從頭開始';return}SV=null;putSave();start(false)};$('cont').onclick=resume;$('free').onclick=()=>start(true);$('again').onclick=()=>free?start(true):resume();
+$('play').onclick=()=>{if(!$('cont').hidden&&!$('play').dataset.c){$('play').dataset.c=1;$('play').textContent='再按一次：清除進度從頭開始';return}SV=null;putSave();start(false)};$('cont').onclick=resume;$('free').onclick=()=>{$('prp').hidden=false;$('pr_l').innerHTML=BOSS.slice(0,9).map((b,i)=>`<button data-i="${i}">${bkFace(b.look,true)}<b>${b.t}</b><small>${b.room}</small></button>`).join('');$('pr_x').focus({preventScroll:true})};$('pr_x').onclick=()=>{$('prp').hidden=true;$('free').focus()};$('pr_l').onclick=e=>{const b=e.target.closest('button');if(b){$('prp').hidden=true;start(false,+b.dataset.i,0,1)}};$('again').onclick=()=>prac?start(false,stage,0,1):resume();
 $('home').onclick=()=>goHome();
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'靜音':'有聲';if(master)master.gain.value=muted?0:.5;for(const e of MUS.el)if(e)e.muted=muted};
 
@@ -2595,30 +2598,30 @@ for(const k in BOSS)for(const L of[BOSS[k].f1,BOSS[k].f2,BOSS[k].c2])for(const q
 
 /* ================================================================
    四種武器（wp_）：0 單手劍＝原本；1 雙刀；2 重劍；3 小刀
-   d 秒數 h 命中時間點(比例) m 每一下倍率 w 佔老師「連砍上限」幾格 ex 命中後老師破綻至少延長幾秒 v 前踏速度
+   d 秒數 h 命中時間點(比例) m 每一下倍率 dm 整把武器的傷害倍率（用 DPS 校正） w 佔老師「連砍上限」幾格 ex 命中後老師破綻至少延長幾秒 v 前踏速度
    ================================================================ */
 const WPD=[null,
- {ck:'wp1',rg:2.0,gd:1,dv:13,pr:1,bt:.24,seq:['雙','叉'],hit:['唰！','叉！'],tip:'。雙刀：完美格擋後會自動旋轉連斬',
+ {ck:'wp1',dm:1.07,rg:2.0,gd:1.4,dv:13,pr:1,bt:.24,seq:['雙','叉'],hit:['唰！','叉！'],tip:'。雙刀：完美格擋後會自動旋轉連斬',
   L:{d:.31,h:[.28,.5],m:.395,w:1,ex:.5,v:.9,hs:.03},H:{d:.58,h:[.42,.56],m:.87,w:1,ex:.62,v:1.3,hs:.07},
   PRE:{LL:{n:'銀閃',post:25},LH:{n:'纏流',heal:10},HL:{n:'雙潮',push:1,m:1.12},HH:{n:'狂瀾',m:1.33}},MID:{L:{n:'疾',m:1,d:.85},H:{n:'絞',m:1.25,d:1}},
   FIN:{LL:{n:'白帶千絲',d:1,h:[.12,.22,.32,.42,.52,.62,.72,.84],m:.47,w:5,post:35,k:'flurry',s:'f0',hs:.03},LH:{n:'雙帶剪浪',d:.8,h:[.56,.66],m:1.5,w:1.4,post:32,k:'leap',s:'f1',hs:.09},HL:{n:'銀環捲流',d:.76,h:[.36,.6],m:1.27,w:1.4,post:30,k:'spin',s:'f2',hs:.08},HH:{n:'白練斬月',d:1.12,h:[.45,.66],m:2.05,w:1.6,post:44,k:'moon',s:'f3',hs:.12}},
   AUTO:{n:'旋刃連斬',d:.72,h:[.2,.36,.52,.68],m:.46,w:1.8,post:20,k:'auto',s:'au',hs:.04,v:2.8,sp:1}},
- {ck:'wp2',rg:2.65,gd:.6,dv:10.2,pr:1.3,bt:.56,seq:['重','劈'],hit:['轟！','轟！'],tip:'。重劍：按住重打可以蓄力，放開就揮出',
+ {ck:'wp2',dm:1.21,rg:2.65,gd:.6,dv:10.2,pr:1.3,bt:.56,seq:['重','劈'],hit:['轟！','轟！'],tip:'。重劍：按住重打可以蓄力，放開就揮出',
   L:{d:.66,h:[.44],m:1.5,w:1.45,ex:.62,v:.9,hs:.08},H:{d:1.08,h:[.52],m:3.05,w:1.65,ex:.98,v:1.1,hs:.14},CH:[{t:.35,m:1.35,w:1.25},{t:.85,m:1.85,w:1.6}],
   PRE:{LL:{n:'破浪',post:25},LH:{n:'蓄潮',heal:10},HL:{n:'逐鯨',push:1.25,m:1.1},HH:{n:'鎮海',m:1.33}},MID:{L:{n:'沉',m:1,d:.88},H:{n:'崩',m:1.25,d:1}},
   FIN:{LL:{n:'旗魚三連突',d:1.3,h:[.26,.5,.74],m:1.75,w:3,post:36,k:'flurry',s:'f0',hs:.08},LH:{n:'躍海劈山',d:1.15,h:[.6],m:4.3,w:2,post:42,k:'leap',s:'f1'},HL:{n:'怒海橫掃',d:1.08,h:[.5],m:3.65,w:2,post:38,k:'spin',s:'f2'},HH:{n:'一旗當千',d:1.55,h:[.6],m:5.7,w:2.4,post:52,k:'giant',s:'f3'}}},
- {ck:'wp3',rg:1.8,gd:1.7,dv:14.8,pr:1,bt:.24,seq:['刺','射'],hit:['嗤！','咻！'],tip:'。小刀：重打是射出飛魚；普通防禦很弱，完美格擋會繞背爆擊',
-  L:{d:.29,h:[.36],m:.6,w:.75,ex:.5,v:1.3,hs:.035},H:{d:.5,h:[.38],m:1.24,w:.9,ex:.6,v:.4,hs:.07,thr:1},
+ {ck:'wp3',dm:1.05,rg:1.8,gd:2.1,dv:14.8,pr:1,bt:.24,seq:['刺','射'],hit:['嗤！','咻！'],tip:'。小刀：重打是射出飛魚；普通防禦很弱，完美格擋會繞背爆擊',
+  L:{d:.25,h:[.36],m:.6,w:.75,ex:.5,v:1.3,hs:.035},H:{d:.44,h:[.38],m:1.24,w:.9,ex:.6,v:.4,hs:.07,thr:1},
   PRE:{LL:{n:'掠影',post:25},LH:{n:'滑翔',heal:10},HL:{n:'逆風',push:1,m:1.12},HH:{n:'穿雲',m:1.33}},MID:{L:{n:'輕',m:1,d:.85},H:{n:'狠',m:1.25,d:1}},
   FIN:{LL:{n:'飛魚亂舞',d:.84,h:[.14,.28,.42,.56,.7,.86],m:.53,w:4.5,post:35,k:'flurry',s:'f0',hs:.03},LH:{n:'貼水一閃',d:.66,h:[.55],m:2.45,w:1.1,post:30,k:'dash',s:'f1',v:6.5},HL:{n:'迴游飛鏢',d:.74,h:[.36,.68],m:1.2,w:1.3,post:30,k:'spin',s:'f2',hs:.07,orb:1},HH:{n:'飛魚流星',d:.98,h:[.62],m:3.5,w:1.4,post:42,k:'leap',s:'f3'}},
   AUTO:{n:'繞背爆擊',d:.4,h:[.36],m:2.2,w:2,post:30,k:'crit',s:'au',hs:.16,v:.6,crit:1}},
- // 雙手重劍（草魚）：每一下約是其他四種武器平均的 2.5 倍，但整整慢一拍。w 管破防、rw 管連砍上限
- {ck:'wp4',rg:4.1,gd:2.1,dv:9.8,sp:.78,pr:1.35,seq:['甩','砸'],hit:['啪轟！','轟隆！'],tip:'。雙手重劍：揮得很慢，看準空檔先往後拉再甩；晚一點按格擋也來得及，多用側閃',
+ // 雙手重劍（草魚）：DPS 約 150（其他人 36～60），但整整慢一拍；gd 8＝普通格擋任何一下都破防。w 管破防、rw 管連砍上限
+ {ck:'wp4',dm:2.78,rg:4.1,gd:8,dv:9.8,sp:.78,pr:1.35,seq:['甩','砸'],hit:['啪轟！','轟隆！'],tip:'。雙手重劍：揮得很慢，看準空檔先往後拉再甩；晚一點按格擋也來得及，多用側閃',
   L:{d:1,h:[.6],m:2.3,w:2.5,rw:1,ex:1.05,v:.7,hs:.13},H:{d:1.5,h:[.62],m:4.9,w:3,rw:1.3,ex:1.5,v:.8,hs:.2},
   PRE:{LL:{n:'撥草',post:30},LH:{n:'吞塘',heal:12},HL:{n:'推浪',push:1.5,m:1.1},HH:{n:'壓境',m:1.33}},MID:{L:{n:'厚',m:1,d:.9},H:{n:'蠻',m:1.25,d:1}},
   FIN:{LL:{n:'草魚三連甩',d:2.3,h:[.32,.58,.84],m:3.35,w:4.5,rw:3,post:60,k:'flurry',s:'f0',hs:.13},LH:{n:'翻塘重摔',d:1.75,h:[.64],m:8,w:3,rw:2,post:70,k:'leap',s:'f1',hs:.24},HL:{n:'大草原迴旋',d:1.7,h:[.56],m:7,w:3,rw:2,post:62,k:'spin',s:'f2',hs:.22},HH:{n:'鎮塘巨甩',d:2.15,h:[.66],m:11,w:3.4,rw:2.4,post:85,k:'giant',s:'f3',hs:.28}}},
  // 盾劍（比目魚）：傷害約是單手劍的六成、慢一點，換來不會被破防
- {ck:'wp5',rg:1.95,gd:0,dv:11.5,sp:.88,pr:1.1,bt:.3,seq:['拍','撞'],hit:['啪！','砰！'],tip:'。盾劍：按住格擋不會被破防，紅光也只扣少量體力；傷害很低，擋住之後再打',
+ {ck:'wp5',dm:1.1,rg:1.95,gd:0,dv:11.5,sp:.88,pr:1.1,bt:.3,seq:['拍','撞'],hit:['啪！','砰！'],tip:'。盾劍：按住格擋不會被破防，紅光也只扣少量體力；傷害很低，擋住之後再打',
   L:{d:.44,h:[.42],m:.58,w:1,ex:.6,v:.9,hs:.04},H:{d:.78,h:[.5],m:1.25,w:1.15,ex:.72,v:1.2,hs:.08},
   PRE:{LL:{n:'伏沙',post:25},LH:{n:'潛底',heal:12},HL:{n:'推潮',push:1.4,m:1.08},HH:{n:'硬殼',m:1.28}},MID:{L:{n:'平',m:1,d:.88},H:{n:'扁',m:1.22,d:1}},
   FIN:{LL:{n:'連環盾拍',d:1.15,h:[.2,.4,.6,.8],m:.5,w:3.4,post:34,k:'flurry',s:'f0',hs:.04},LH:{n:'翻身蓋壓',d:1,h:[.58],m:2.7,w:1.4,post:38,k:'leap',s:'f1',hs:.12},HL:{n:'貼地迴旋',d:.92,h:[.38,.64],m:1.2,w:1.4,post:32,k:'spin',s:'f2',hs:.07},HH:{n:'沙底重撞',d:1.15,h:[.6],m:3.3,w:1.6,post:46,k:'dash',s:'f3',v:4.5,hs:.14}}}];
@@ -2648,7 +2651,7 @@ function wp_stop(){wpN=null;if(wpD)wpD.no=1;if(wpF&&wpF.s=='orb')wpF.s='back'}
 // 回傳 true＝這次按鍵由這裡處理掉了
 function wp_press(k){const w=wp_w();if(!w)return false;if(wpD){wpQ={k,t:.8};return true}if(wpF&&wpF.s!='orb'){wpQ={k,t:5};return true}if(wp_r()==1)wpN=null;if(atk&&atk.auto)stopAtk();return false}
 function wp_mk(C,o){const w=wp_w(),n=C.h.length,q=12/(7+held.pow*5),p=1/(.6+held.pow*.4);
- return{dur:C.d,hits:C.h,h:0,m:C.m*q,post:(C.post||0)/n,rw:C.rw||C.w,ex:C.ex,v:C.v,hs:C.hs,pose:HM[0],wp:1,k0:C.s,n,push:.1*p,bt:w.bt,...o,...(o&&o.push?{push:o.push*p}:{})}}
+ return{dur:C.d,hits:C.h,h:0,m:C.m*q*w.dm,post:(C.post||0)/n,rw:C.rw||C.w,ex:C.ex,v:C.v,hs:C.hs,pose:HM[0],wp:1,k0:C.s,n,push:.1*p,bt:w.bt,...o,...(o&&o.push?{push:o.push*p}:{})}}
 function wp_begin(k){const w=wp_w(),r=wp_r();guard=false;guardT=9;if(wpF){wpQ={k,t:5};buf='';return} // 魚還沒回來：記住這一下，回到手上馬上出招
  if(seq.length>=5||seqT<=0){seq='';wpS=[]}const i=seq.length,pv=seq.slice(-1);seq+=k;buf='';swing=0;
  if(seq.length==5){const p=w.PRE[seq.slice(0,2)],q=w.MID[seq[2]],f=w.FIN[seq.slice(3)],n=f.h.length;
@@ -3064,7 +3067,7 @@ const RL_SH={tilapia:['M3 5 21 16C34 2 62 0 80 8 90 12 96 17 97 20 96 24 90 29 8
  flying:['M8 7 23 17C32 12 40 11 47 11L22 1C40 0 58 3 66 11 82 11 92 15 96 20 92 27 78 31 62 31 46 31 34 27 23 23L3 38C10 27 12 16 8 7Z','M24 20H78M36 14 39 27M46 13 49 29M56 13 59 29M66 13 69 29']};
 const RL_IC={tilapia:'#b3c0c6',ribbon:'#dcecf8',sail:'#5b93f0',flying:'#74d4ec',grass:'#b7c95c',flounder:'#c79a5e'},rl_ico=(id,c=RL_IC[id])=>`<svg viewBox="0 0 100 40"><path d="${RL_SH[id][0]}" fill="${c}"/><circle cx="${id=='ribbon'?89:id=='sail'?74:86}" cy="${id=='ribbon'?16:18}" r="2.8" fill="#17352b"/></svg>`;
 function rl_hud(){const s=RL_SH[ROLES[ROLE].fish];$('fbody').setAttribute('d',s[0]);const b=$('fic').querySelector('svg>path');b&&b.setAttribute('d',s[1])}
-function rl_card(){const r=ROLES[ROLE],f=rl_own();$('rl_nm').textContent=r.name;$('rl_wp').textContent=r.weapon;$('rl_fs').innerHTML=rl_ico(f.id)+f.n+(r.id=='dual'?' ×2':'');const lk=rl_lk(ROLE);$('rl_ds').textContent=lk?`尚未解鎖：打到第四位老師（${BOSS[3].t}）就能使用。`:r.desc;$('rl_c').classList.toggle('lk',lk);for(const n of['play','cont','free'])$(n).disabled=lk;$('rl_bs').innerHTML=['攻擊','速度','距離','防禦','中斷'].map((n,i)=>{const v=r.st[i],M=v>5?10:5;return`<div role="img" aria-label="${n} ${v}／5">${n}<span class="${M>5?'x2':''}">${Array.from({length:M},(_,k)=>`<i class="${k<v?'on':''}"></i>`).join('')}</span></div>`}).join('');[...$('rl_dt').children].forEach((e,i)=>{e.className=i==ROLE?'on':'';e.setAttribute('aria-pressed',i==ROLE)})}
+function rl_card(){const r=ROLES[ROLE],f=rl_own();$('rl_nm').textContent=r.name;$('rl_wp').textContent=r.weapon;$('rl_fs').innerHTML=rl_ico(f.id)+f.n+(r.id=='dual'?' ×2':'');const lk=rl_lk(ROLE);$('rl_ds').textContent=lk?`尚未解鎖：打到第四位老師（${BOSS[3].t}）就能使用。`:r.desc;$('rl_c').classList.toggle('lk',lk);for(const n of['play','cont','free'])$(n).disabled=lk;$('rl_bs').innerHTML=['攻擊','攻速','防禦','血量'].map((n,i)=>{const v=r.st[i],M=v>5?10:5;return`<div role="img" aria-label="${n} ${v}／10">${n}<span class="${M>5?'x2':''}">${Array.from({length:M},(_,k)=>`<i class="${k<v?'on':''}"></i>`).join('')}</span></div>`}).join('');[...$('rl_dt').children].forEach((e,i)=>{e.className=i==ROLE?'on':'';e.setAttribute('aria-pressed',i==ROLE)})}
 // 換人：小爆光、角色彈出來、鏡頭轉到正面
 function rl_pick(i,dir){if(mode!='menu')return;i=(i+ROLES.length)%ROLES.length;if(i==ROLE)return;setRole(i);rl_sc=.55;rl_t=0;const x=RL_AT[0],z=RL_AT[1],k=['cyan','green','red','purple','wp4','wp5'][i];puffs(x,.7,z,9,.75);ring2(x,z,k,3.4,.5);boomP(x,.9,z,k,{n:14,v:3.4,s:.13,al:1});let t=.32;const b=(rl_a+PI)%(PI*2),c=(b<0?b+PI*2:b)-PI;rl_a=c;rl_swp={t:0,a:c,b:t+(dir>0&&c>t?PI*2:dir<0&&c<t?-PI*2:0)};rl_av=0;if(ac){sfx.whoosh();chime(554.4*[1,1.189,.749,1.335,.56,.89][i],.18,.8)}}
 const RL_IDLE=[ // [身體轉, 彎, 持魚手抬, 橫擺, 手肘, 手腕, 左手抬, 橫擺, 左手肘, 左手腕]
@@ -3150,7 +3153,7 @@ const putSave=()=>{try{localStorage.setItem('moyu-save',JSON.stringify(SV))}catc
 const TANK=[RX-1.05,-5.35];
 function hideExtras(){after=0;noTea=0;hasKey=0;tankMsg=0;if(keyO){scene.remove(keyO.g);keyO=null}if(tankO)tankO.g.visible=false;if(tea){tea.g.visible=true}}
 function guide(){const n=BOSS[stage+1];$('stat').className='';$('stat').textContent=!newKey?'打贏了！從教室門口走回走廊':hasKey?`去走廊，打開「${n.room}」的門`:`撿起「${n.room}」的鑰匙`}
-function won(){say('l');{const w=rec.win[D.id]||(rec.win[D.id]={n:0,by:{}}),t=Math.round(clock-B.t0);w.n++;(w.by=w.by||{})[ROLES[ROLE].id]=1;if(t>0&&!(w.t<=t))w.t=t;putRec()}newKey=stage<9&&stage+1>(SV?SV.stage|0:0)?1:0;SV={stage:Math.max(SV?SV.stage|0:0,Math.min(9,stage+1)),open:Math.max(svOpen(),stage),fish:cur.id,done:stage==9||!!(SV&&SV.done),v:2};putSave();if(stage==9)return finish(true,true);enterAfter(false)}
+function won(){say('l');if(prac)return finish(true);{const w=rec.win[D.id]||(rec.win[D.id]={n:0,by:{}}),t=Math.round(clock-B.t0);w.n++;(w.by=w.by||{})[ROLES[ROLE].id]=1;if(t>0&&!(w.t<=t))w.t=t;putRec()}newKey=stage<9&&stage+1>(SV?SV.stage|0:0)?1:0;SV={stage:Math.max(SV?SV.stage|0:0,Math.min(9,stage+1)),open:Math.max(svOpen(),stage),fish:cur.id,done:stage==9||!!(SV&&SV.done),v:2};putSave();if(stage==9)return finish(true,true);enterAfter(false)}
 function enterAfter(loaded){lazyAll();fight=false;tip(false);clearShots();after=1;noTea=loaded?1:0;endCine();php=PHP;gst=100;pois=brn=acd=pinT=0;fly=null;flyY=0;stunT=0;hurt=0;petHeld=guard=gHold=false;TS.s='ko';TS.t=1e9;for(const k of kids){k.panic=0;if(k.st=='run'){k.st='back';k.tw=8}}
  hasKey=0;if(loaded){ui();return}if(!tankO){tankO=mkTank();scene.add(tankO.g)}tankO.g.position.set(TANK[0],0,TANK[1]);tankO.g.rotation.y=-PI/2;tankO.g.visible=true;dyn.push([TANK[0],TANK[1],.36,.62,1]);
  if(newKey){const n=BOSS[stage+1],o={x:TS.x,z:TS.z};loadVox(n.id);move(o,P.x-TS.x>0?.9:-.9,.3);keyO=mkKey(n.room);keyO.g.position.set(o.x,gy(o.x,o.z),o.z);scene.add(keyO.g)}
@@ -3187,7 +3190,7 @@ function hubUpdate(dt){for(const h of hubD){h.d.upd(clock);if(h.sh>0){h.sh-=dt;h
  if(!n){hubW=0;return}if(n.s)hubEnter(n.i);else if(hubW!=n){hubW=n;n.sh=.5;sfx.clang();toast(n.i==9?'鎖著！先打倒九科老師':`鎖著！先打倒${BOSS[SV.stage|0].t}`,1.5)}}
 const fadeTo=f=>{trans=1;$('fade').classList.add('on');setTimeout(()=>{trans=0;if(mode=='play')f();$('fade').classList.remove('on')},750)};
 // 進過的教室：從後門進去直接開打；第一次進的教室：照常坐下摸魚
-function hubEnter(i){const again=hubState(i)==1;sfx.clang();sfx.crash();toast('喀嚓！門打開了',1);fadeTo(()=>{start(false,i);if(!again)return;rl_in=0;held=cur;seated=false;showFish();P.x=RX-1.15;P.z=HUB_M[1];TS.x=0;TS.z=BZ;yaw=Math.atan2(P.x-TS.x,P.z-TS.z);pitch=-.05;startFight()})}
+function hubEnter(i){const again=hubState(i)==1;sfx.clang();sfx.crash();toast('喀嚓！門打開了',1);fadeTo(()=>{start(false,i);if(!again)return;rl_in=0;held=cur;seated=false;showFish();P.x=RX-1.15;P.z=HUB_M[1];TS.x=0;TS.z=BZ;yaw=Math.atan2(P.x-TS.x,P.z-TS.z);pitch=-.05;flushJobs();startFight()})}
 function hubLeave(){fadeTo(()=>hub(stage))}
 /* ---------- 暫停 ---------- */
 let pcT=0;
@@ -3211,7 +3214,7 @@ function bkFace(o,on){if(!on)return'<svg viewBox="0 0 80 80"><path d="M12 80C14 
 function bookPaint(){const W=rec.win,n=BOSS.filter(b=>W[b.id]).length;$('bk_n').textContent=`打倒過 ${n}／${BOSS.length} 位老師。按「從頭開始」也會保留。`;
  $('bk_l').innerHTML=BOSS.map((b,i)=>{const w=W[b.id],who=w&&ROLES.filter(r=>w.by&&w.by[r.id]).map(r=>r.name).join('、');return`<div class="${w?'on':''}">${bkFace(b.look,!!w)}<b>${w?b.t:i==9?'隱藏老師':'第 '+(i+1)+' 位'}</b><small>${w?`${b.sub}<br>打倒 ${w.n} 次${w.t?`，最快 ${w.t} 秒`:''}${who?`<br>${who}`:''}`:'還沒打倒'}</small></div>`}).join('');$('bk_f').innerHTML=dexHtml()}
 $('book').onclick=()=>{bookPaint();$('bookp').hidden=false;$('bk_x').focus({preventScroll:true});$('bookp').scrollTop=0};$('bk_x').onclick=()=>{$('bookp').hidden=true;$('book').focus()};
-addEventListener('keydown',e=>{if(!$('bookp').hidden&&e.code=='Escape')$('bk_x').onclick()});
+addEventListener('keydown',e=>{if(e.code!='Escape')return;if(!$('bookp').hidden)$('bk_x').onclick();else if(!$('prp').hidden)$('pr_x').onclick()});
 function goHome(){mode='menu';rl_card();hideExtras();$('end').hidden=true;$('menu').hidden=false;$('hud').hidden=true;held=null;cur=rl_own();showFish();menuUi()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='play'){if(paused==2)backPause();else pause()}});
 
@@ -3230,7 +3233,7 @@ function update(real){real=bq_pre(real);
  for(const f of fans)f.rotation.y+=dt*5;
  // 上課中的老師
  if(!fight&&!after){TS.t-=dt;
-  if(TS.s=='write'){TS.x=damp(TS.x,TS.tx,1.4,dt);if(TS.t<=0){if(free||!play)setT('write',5);else setT('warn',1.7)}}
+  if(TS.s=='write'){TS.x=damp(TS.x,TS.tx,1.4,dt);if(TS.t<=0){if(free||!play)setT('write',5);else if((JOBS.length||LAZY.length)&&(ldW+=.5)<8)TS.t=.5;else setT('warn',1.7)}}
   else if(TS.s=='warn'&&TS.t<=0)setT('look',rnd(1.7,3));
   else if(TS.s=='look'&&TS.t<=0&&!caught)setT('write',rnd(3.6,7)-(90-time)/60);
   else if(TS.s=='stun'&&TS.t<=0)setT('write',5)}
@@ -3391,10 +3394,12 @@ function warmList(){const g0=new T.BoxGeometry(.01,.01,.01),gc=g0.clone(),ga=g0.
  for(const[m,k,g,sh]of L)WARM.push(()=>{let o;if(k=='k'){o=new T.SkinnedMesh(g,m);o.bind(new T.Skeleton([bone]),new T.Matrix4())}else if(k){o=new T.InstancedMesh(g,m,1);if(k=='c')o.setColorAt(0,new T.Color('#fff'))}else o=new T.Mesh(g,m);wmS.clear();wmS.add(o);const old=rend.getRenderTarget();try{if(sh){wmT||=new T.WebGLRenderTarget(4,4);rend.setRenderTarget(wmT)}rend.compile(wmS,cam,scene)}finally{rend.setRenderTarget(old)}keepProgs()});
  WARM.push(()=>{const o=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true}));wmS.clear();wmS.add(o);rend.compile(wmS,cam,scene);keepProgs()})}
 // 開打時全班會同時換表情：先把臉畫好，不要擠在同一格
-let prepT=null;function prepare(){if(!prepT){prepT=1;warmList();JOBS.push(...WARM.splice(0));bmLess();for(const k of kids)soloLess(k.g);for(const ex of['worry','panic','scream'])for(const k of kids)JOBS.push(()=>rend.initTexture(faceTex(k.o,ex)))}
+// 坐著摸魚時把開打要用的都載好；沒載完老師先不轉身（最多多等 8 秒）
+let ldW=0;const flushJobs=()=>{const t=performance.now();while(JOBS.length&&lodOK&&performance.now()-t<1500)try{JOBS.shift()()}catch(e){console.error(e)}};
+let prepT=null;function prepare(){ldW=0;if(!prepT){prepT=1;warmList();JOBS.push(...WARM.splice(0));bmLess();for(const k of kids)soloLess(k.g);for(const ex of['worry','panic','scream'])for(const k of kids)JOBS.push(()=>rend.initTexture(faceTex(k.o,ex)))}
  const D0=D,o=tea.o;soloLess(tea.g);soloLess(me.g);for(const ex of['stern','sus','rage','smug','grit','evil','pain','shock','blink','scared','dizzy','ko'])JOBS.push(()=>{if(D===D0&&EX[ex])rend.initTexture(faceTex(o,ex))})}
-// 一格最多花 3 毫秒；打架時還沒做完就隔幾格做一件
-let jobN=0;function jobs(){if(!JOBS.length||!lodOK&&jobN++<120)return;if(fight){if(jobN++%8)return;JOBS.shift()();return}const t=performance.now();do{try{JOBS.shift()()}catch(e){console.error(e)}}while(JOBS.length&&performance.now()-t<3)}
+// 坐著時一格最多花 6 毫秒；打架時還沒做完就隔幾格做一件
+let jobN=0;function jobs(){if(!JOBS.length||!lodOK&&jobN++<120)return;if(fight){if(jobN++%8)return;JOBS.shift()();return}const t=performance.now();do{try{JOBS.shift()()}catch(e){console.error(e)}}while(JOBS.length&&performance.now()-t<(seated?6:3))}
 scene.matrixWorldAutoUpdate=false; // bmSync 已經更新過，不用再算一次
 function draw(){rl_reach();bmSync();rend.clear();rend.render(scene,cam);if(mode=='play'&&rl_in<=0&&cineT<=0&&(plumes.length||!TP&&(held||kickT>0||lpos[1]>-.6))&&blend<.3){rend.clearDepth();rend.render(vs,vc)}keepProgs()}
 scene.traverse(o=>{for(const m of[].concat(o.material||[]))if((m.isMeshBasicMaterial||m.isMeshLambertMaterial)&&m.map&&!m.transparent)gradeOn(m)});addEventListener('resize',size);size();equip(0);setTheme(0);rl_boot();showFish();tea.g.rotation.y=PI;setT('write',5);menuUi();
@@ -3419,5 +3424,5 @@ async function boot(){const L=window.__ld,sleep=t=>new Promise(r=>setTimeout(r,t
 // 開始遊戲後才在背景抓：這一關的語音和音樂由 start() 先抓，之後一個一個抓其他老師的，不搶網路
 let bgOn=0;async function bgLoad(){if(bgOn)return;bgOn=1;const nap=async t=>{do await new Promise(r=>setTimeout(r,t));while(fight)};await nap(500);while(LAZY.length){LAZY.shift()();await nap(40)}for(const f of FISH)if(!(f.id in fishRaw)){fishM[f.id];await nap(60)}await nap(1000);for(const{id}of BOSS)for(const k of[id,id+'2'])if(VOX[k]&&VB[k]===undefined)await grab('audio/voice/'+k+'.mp3?v=3').catch(()=>{})}
 boot();
-window.__moyu={get zt(){return zt},get clock(){return clock},get ROLE(){return ROLE},setRole:i=>setRole(i),ROLES,FISH,fishM,rlPick:(i,d)=>rl_pick(i,d),rlA:v=>{rl_a=v;rl_av=0;rl_swp=null},get rlIn(){return rl_in},get cur(){return cur},goHome:()=>goHome(),get rlArms(){rl_reach();return{A:rl_arms,L:RL_AL,vc}},RL_IDLE,get rlS(){return{held,blend,guard,atk,swing}},setView:v=>setView(v),hurtBoss:d=>hurtBoss(d),scene,cam,rend,tea_:()=>tea,me,kids,person,settle,GRD,T,BOSS,SP,hz,pjs,mobs,VOX,VB,say,start,resume,castSp,equip,setTheme,startFight,won,pause,unpause,cast:castSp,mvw:(k,f)=>{B.q=[];mvWind(D.mv[k],B.hp/HPMAX,f)},get D(){return D},get stage(){return stage},get after(){return after},get hasKey(){return hasKey},hub:i=>hub(i),get hubD(){return hubD},get wep(){return eraser2},get SV(){return SV},get LV(){return LV},get dot(){return{brn,acd,pinT,pinY,gst}},get cine(){return cineT},setCine:v=>cineT=v,get paused(){return paused},get pois(){return pois},get lev(){return lev},get SV(){return SV},get hs(){return hs},get yaw(){return yaw},setYaw:v=>yaw=v,setHeld:()=>{held=cur;showFish()},setInv:v=>inv=v,pressGuard,pressDodge,go,MUS,sfx,audio,bgm,get ac(){return ac},get mbus(){return mbus},get sbus(){return sbus},get gst(){return gst},setGst:v=>gst=v,get guard(){return guard},pattern,wind:k=>{B.q=[];windup(k,B.hp/HPMAX,1)},jobs:()=>JOBS,runJobs:()=>{lodOK=!!MSIMP.supported;while(JOBS.length)JOBS.shift()()},setQ,get Q(){return{qi,PR,qoff}},tune,BMS,info:()=>({c:rend.info.render.calls,t:rend.info.render.triangles,tex:rend.info.memory.textures}),me,get tea(){return tea},cam,kill:0,get fly(){return fly},props,update,draw,P,TS,B,shots,kids,get dbg(){return{stunT,guardT,win,gl:gUntil-clock,wh,cueAgo:clock-cueAt,row,inv}},get s(){return{mode,score,strikes,held:held&&held.n,seated,hits,pets,parries,dodged,php:Math.round(php),boss:Math.round(B.hp),st:B.st,fight}},PCS,fx,SG,setView,get TP(){return TP},needFish,setHs:v=>hs=v,bust,setPet:v=>{petHeld=v;intent=v?'pet':null},setFish:i=>{cur=FISH[i];showFish()},setPhp:v=>php=v,get atk(){return atk},get seq(){return seq},pressAtk};
+window.__moyu={get jobsLeft(){return JOBS.length+LAZY.length},get zt(){return zt},get clock(){return clock},get ROLE(){return ROLE},setRole:i=>setRole(i),ROLES,FISH,fishM,rlPick:(i,d)=>rl_pick(i,d),rlA:v=>{rl_a=v;rl_av=0;rl_swp=null},get rlIn(){return rl_in},get cur(){return cur},goHome:()=>goHome(),get rlArms(){rl_reach();return{A:rl_arms,L:RL_AL,vc}},RL_IDLE,get rlS(){return{held,blend,guard,atk,swing}},setView:v=>setView(v),hurtBoss:d=>hurtBoss(d),scene,cam,rend,tea_:()=>tea,me,kids,person,settle,GRD,T,BOSS,SP,hz,pjs,mobs,VOX,VB,say,start,resume,castSp,equip,setTheme,startFight,won,pause,unpause,cast:castSp,mvw:(k,f)=>{B.q=[];mvWind(D.mv[k],B.hp/HPMAX,f)},get D(){return D},get stage(){return stage},get after(){return after},get hasKey(){return hasKey},hub:i=>hub(i),get hubD(){return hubD},get wep(){return eraser2},get SV(){return SV},get LV(){return LV},get dot(){return{brn,acd,pinT,pinY,gst}},get cine(){return cineT},setCine:v=>cineT=v,get paused(){return paused},get pois(){return pois},get lev(){return lev},get SV(){return SV},get hs(){return hs},get yaw(){return yaw},setYaw:v=>yaw=v,setHeld:()=>{held=cur;showFish()},setInv:v=>inv=v,pressGuard,pressDodge,go,MUS,sfx,audio,bgm,get ac(){return ac},get mbus(){return mbus},get sbus(){return sbus},get gst(){return gst},setGst:v=>gst=v,get guard(){return guard},pattern,wind:k=>{B.q=[];windup(k,B.hp/HPMAX,1)},jobs:()=>JOBS,runJobs:()=>{lodOK=!!MSIMP.supported;while(JOBS.length)JOBS.shift()()},setQ,get Q(){return{qi,PR,qoff}},tune,BMS,info:()=>({c:rend.info.render.calls,t:rend.info.render.triangles,tex:rend.info.memory.textures}),me,get tea(){return tea},cam,kill:0,get fly(){return fly},props,update,draw,P,TS,B,shots,kids,get dbg(){return{stunT,guardT,win,gl:gUntil-clock,wh,cueAgo:clock-cueAt,row,inv}},get s(){return{mode,score,strikes,held:held&&held.n,seated,hits,pets,parries,dodged,php:Math.round(php),boss:Math.round(B.hp),st:B.st,fight}},PCS,fx,SG,setView,get TP(){return TP},needFish,setHs:v=>hs=v,bust,setPet:v=>{petHeld=v;intent=v?'pet':null},setFish:i=>{cur=FISH[i];showFish()},setPhp:v=>php=v,get atk(){return atk},get seq(){return seq},pressAtk};
 }

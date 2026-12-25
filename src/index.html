@@ -143,6 +143,8 @@ h1{margin:0;font-size:clamp(60px,19vw,116px);line-height:1;font-weight:400;color
 #rl_bs span{flex-wrap:wrap}#rl_bs i{flex:1 1 calc(20% - 3px)}#rl_bs .x2 i{height:6px;background:#0b2d22}#rl_bs .x2 i.on{background:#ff4a2a}
 #rl_ln{display:flex;justify-content:center;gap:10px;margin-top:6px}#rl_ln button{margin:0!important;background:none;color:var(--chalk);font-size:16px;min-height:34px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
 #rl_c.lk #rl_ds{color:var(--sun)}#rl_b .go:disabled{opacity:.4}
+#prp{background:#17352bee;z-index:12}#prp .box{width:min(820px,100%)}#prp h2{margin:0 0 4px;font-size:34px;font-weight:400}#pr_l{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:0 0 12px}#pr_l button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;min-height:0;background:#0f2b22;border:2px solid #4f7d68;border-radius:12px;color:inherit;font:inherit;line-height:1.25}#pr_l button:hover,#pr_l button:focus-visible{border-color:#ffd34d}#pr_l svg{width:52px;height:52px}#pr_l b{font-size:16px;white-space:nowrap;font-weight:400}#pr_l small{font-size:14px;opacity:.8}
+#hpc.inf::after{content:"∞";font-size:26px;line-height:1;color:#fff8e6;margin-left:6px}
 #bookp{background:#17352bee;z-index:12}#bookp .box{width:min(820px,100%)}#bookp h2{margin:0 0 4px;font-size:34px;font-weight:400}#bookp h3{margin:14px 0 0;font-size:20px;font-weight:400}
 #bk_l{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}#bk_l>div{background:#0003;border-radius:12px;padding:8px 6px;text-align:center;border:2px solid transparent}#bk_l>.on{border-color:#ffd34d88;background:#ffffff14}#bk_l svg{width:76px;height:76px;display:block;margin:0 auto 2px}#bk_l b{display:block;font-weight:400;font-size:18px}#bk_l small{display:block;font-size:13px;line-height:1.4;opacity:.85}
 #menu{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -239,13 +241,15 @@ requestAnimationFrame(function(){requestAnimationFrame(function(){F.style.transf
   <div class="box" id="rl_b">
     <p class="rl_h">按住「摸魚」，手就伸進抽屜裡摸真的魚。老師轉過來還不放手，就直接開打！</p>
     <p class="rl_h">打倒九科老師，拿鑰匙開下一間教室；新教室要先摸魚、被抓到才會開打；進過的教室可以從走廊直接進去打。</p>
+    <p class="rl_h">自由練習：九位老師任選，一樣從座位上摸魚開始；體力無限，打倒老師不會掉鑰匙，也不影響進度。</p>
     <button class="go" id="cont" hidden></button>
     <button class="go" id="play">開始上課</button>
-    <button class="go alt" id="free">自由玩（老師不抓人）</button>
+    <button class="go alt" id="free">自由練習</button>
     <div id="rl_ln"><button id="book">圖鑑</button><button id="rl_how" aria-expanded="false">玩法說明</button></div>
   </div>
 </div>
 <div id="bookp" class="pane" role="dialog" aria-label="圖鑑" hidden><div class="box"><h2>圖鑑</h2><p id="bk_n"></p><div id="bk_l"></div><h3>摸到的魚</h3><div class="dex" id="bk_f"></div><button class="go" id="bk_x">關閉</button></div></div>
+<div id="prp" class="pane" role="dialog" aria-label="自由練習" hidden><div class="box"><h2>自由練習</h2><p>選一位老師。從座位上摸魚開始，體力無限，打倒了不會掉鑰匙。</p><div id="pr_l"></div><button class="go" id="pr_x">返回</button></div></div>
 <div id="end" class="pane" hidden>
   <div class="box">
     <h2 id="etitle"></h2>
