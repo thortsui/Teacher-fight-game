@@ -196,3 +196,4 @@
   - 確認能開：https://thortsui.github.io/Teacher-fight-game/
 - 2026-12-26：操雲的體力從 75 改成 1，被打到一下就倒；傷害、格擋和其他學生不變。自由練習仍然體力無限。確認能開：https://thortsui.github.io/Teacher-fight-game/
 - 2026-12-26：匹木予（比目魚）的傷害調低，每秒傷害從約 36 降到約 25，是吳郭魚的一半。修正首頁能力條：前五位學生之前顯示的是舊數字（例如操雲的防禦顯示滿格，其實是 0），實際傷害和體力沒有受影響。確認能開：https://thortsui.github.io/Teacher-fight-game/
+- 2026-12-26：後期老師更難破防。前三位不變，第四位是第一位的 1.25 倍，逐位加到第九位 2 倍，隱藏老師 2.5 倍（以前最多 1.35 倍）。首頁能力條沒有「中斷」這一項；對打時老師血條下的藍色「中斷」條保留。確認能開：https://thortsui.github.io/Teacher-fight-game/
