@@ -1,0 +1,20 @@
+// 遊戲整合測試共用：開網站、開好幾個瀏覽器環境、開房間、開始
+import { createServer } from 'http'; import { readFile } from 'fs/promises'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
+export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { chromium } = createRequire(path.join(process.env.PW || root, 'x.js'))('playwright-core'), T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', mp3: 'audio/mpeg', woff2: 'font/woff2', webmanifest: 'application/json' };
+export const sleep = t => new Promise(r => setTimeout(r, t));
+export const serve = (dir = root) => new Promise(ok => { const s = createServer(async (q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), p = u === '/' ? 'index.html' : u.slice(1); try { const f = await readFile(path.join(dir, p)); r.writeHead(200, { 'content-type': T[p.split('.').pop()] || 'application/octet-stream' }); return r.end(f); } catch { } r.writeHead(404); r.end(); }).listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() })); });
+export const launch = () => chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+export const errs = [];
+export async function open(br, url, o = {}) {
+  const c = await br.newContext({ viewport: { width: 480, height: 270 }, serviceWorkers: 'block', ...o }), p = await c.newPage(); p.tag = o.tag || '?'; p.on('pageerror', e => errs.push(p.tag + ' ' + e.stack.slice(0, 400))); p.on('console', m => m.type() === 'error' && !/404|ERR_|Failed to load/.test(m.text()) && errs.push(p.tag + ' ' + m.text().slice(0, 400)));
+  if (o.init) await p.addInitScript(o.init); await p.goto(url); await p.waitForFunction(() => window.__moyu && !document.getElementById('ld'), null, { timeout: 60000 }); return p;
+}
+export const click = (p, id) => p.evaluate(i => document.getElementById(i).click(), id);
+export async function host(p, name = '房主') { await click(p, 'multi'); await p.evaluate(n => { document.getElementById('mp-name').value = n; }, name); await click(p, 'mp-host'); await p.waitForFunction(() => __moyu.LB.at === 'lobby', null, { timeout: 30000 }); return p.evaluate(() => __moyu.LB.s.room.code); }
+export async function join(p, code, name = '訪客') { if (!await p.evaluate(() => !!__moyu.LB)) await click(p, 'multi'); await p.evaluate(([c, n]) => { document.getElementById('mp-name').value = n; const e = document.getElementById('mp-code'); e.value = c; }, [code, name]); await click(p, 'mp-join'); await p.waitForFunction(() => __moyu.LB.at === 'lobby', null, { timeout: 30000 }); }
+export async function solo(p, bots = 1) { await click(p, 'multi'); await click(p, 'mp-solo'); await p.waitForFunction(() => __moyu.LB.at === 'lobby', null, { timeout: 20000 }); }
+/** 房主選組別和第幾位，大家準備好就開始，等到真的開打 */
+export async function begin(ps, group, from) { await ps[0].evaluate(([g, f]) => { const s = __moyu.LB.s; s.setOpt({ group: g }); s.setOpt({ from: f }); }, [group, from]); await sleep(300); for (const p of ps.slice(1)) await p.evaluate(() => __moyu.LB.at === 'lobby' && __moyu.LB.s.ready?.(true)); await sleep(200); await click(ps[0], 'mp-start'); for (const p of ps) await p.waitForFunction(() => __moyu.MP && __moyu.MP.f.st === 'fight', null, { timeout: 30000 }); }
+export const st = p => p.evaluate(() => { const m = __moyu, M = m.MP; return M && { host: M.s.isHost, st: M.f.st, stage: M.f.stage, B: m.B.st, cs: m.B.cs, hp: +m.B.hp.toFixed(1), max: M.f.boss.max, post: +m.B.post.toFixed(1), tg: M.tg === M.s.me ? 'me' : 'other', php: m.php, down: M.down, ts: [+m.TS.x.toFixed(2), +m.TS.z.toFixed(2)], men: M.f.men.map(q => [q.name, q.st, q.anim, +q.x.toFixed(1), +q.z.toFixed(1), +q.hp.toFixed(0), Math.round(q.dmg)]) }; });
+export const T_ = { ear: ['sci', 1], che: ['sci', 2], eng: ['sci', 0], mat: ['sci', 3], phy: ['sci', 4], civ: ['art', 0], his: ['art', 1], geo: ['art', 2], chi: ['art', 3] };

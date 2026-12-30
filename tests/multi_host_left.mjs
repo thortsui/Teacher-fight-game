@@ -1,0 +1,8 @@
+// 房主離開很多次：接手的人不補血、站著挨打，結局只能是「還在打」或「全倒結算」，不能是房間壞掉。用法：PW=… node tests/multi_host_left.mjs [次數]
+import * as G from './game_lib.mjs'; const N = +(process.argv[2] || 5), w = await G.serve(), br = await G.launch(); let bad = 0;
+for (let n = 0; n < N; n++) {
+  const a = await G.open(br, w.url, { tag: 'A' }), b = await G.open(br, w.url, { tag: 'B' }), code = await G.host(a); await G.join(b, code); await G.begin([a, b], 'sci', 0); await b.evaluate(() => { window.__end = null; __moyu.LB.s.on('end', e => { window.__end = e; }); __moyu.setPhp(45); }); await a.evaluate(() => { const m = __moyu; m.asHost(() => { m.B.stage = 0; m.B.st = 'rec'; m.B.q = []; m.castSp('spell'); }); }); await G.sleep(900); await a.context().close();
+  const L = []; let last = ''; for (let i = 0; i < 90; i++) { await G.sleep(500); const q = await b.evaluate(() => { const m = __moyu, s = m.LB.s; return { at: m.LB.at, st: m.MP && m.MP.f.st, host: !!s && s.isHost, php: Math.round(m.php), down: m.MP && m.MP.down, win: s && s.room && s.room.result && s.room.result.win, end: window.__end }; }); last = q; const k = [q.at, q.st, q.host, q.down, q.php].join(); if (L.at(-1) !== k) L.push(k); if (q.at === 'result' || q.end) break; }
+  const ok = !last.end && last.host && (last.at === 'result' ? last.win === false : last.at === 'play' && last.st === 'fight'); if (!ok) bad++; console.log(ok ? '✓' : '✗', n + 1, last.at === 'result' ? '被打倒，正常結算' : '還在打', JSON.stringify(last), L.slice(-5).join(' → ')); await b.context().close();
+}
+console.log('程式錯誤', G.errs.length, G.errs.slice(0, 2)); await br.close(); w.close(); console.log(bad ? '失敗 ' + bad : '全部通過'); process.exit(bad || G.errs.length ? 1 : 0);

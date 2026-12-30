@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>多人大廳測試頁</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 不需要打包，直接用 src/multi/ 的檔案。要從專案根目錄開伺服器：npx http-server . 之後開 /tests/multi_lobby.html
+     ?bus=1：同一台電腦的分頁用假網路互連（同一頁內）；沒有就走真的 PeerJS。?dev=4：假裝建議 4 人 -->
+<base href="../">
+<style>@font-face{font-family:Huninn;src:url(fonts/huninn.woff2) format("woff2")}html,body{margin:0;height:100%;overflow:hidden;background:#cfe3c8;font:16px/1.4 Huninn,"Microsoft JhengHei",sans-serif}
+#play{position:fixed;inset:0;padding:64px 12px 12px;overflow:auto}#play canvas{width:min(92vw,360px);background:#fff8e6;border-radius:12px;display:block;margin:8px 0}#play button{font:inherit;padding:10px 14px;margin:4px 4px 4px 0}#log{white-space:pre-wrap;font-size:14px}</style></head>
+<body><div id="play" hidden><b id="info"></b><canvas width="360" height="360"></canvas><button id="atk">打老師</button><button id="hurt">被打（扣 60）</button><button id="near">走到最近的倒下隊友</button><div id="log"></div></div>
+<script type="module">
+import { Lobby } from './src/multi/lobby.js'; import { codeFromUrl } from './src/multi/session.js'; import { STUDENTS, TEACHERS } from './src/multi/config.js'; import { npcSweep } from './src/multi/npc.js';
+// 假遊戲：俯視圖，老師每 2 秒打一下圓圈。用來確認大廳、同步、倒下救人、換房主，不是真的戰鬥
+const q = new URLSearchParams(location.search), $ = i => document.getElementById(i), g = document.querySelector('canvas').getContext('2d'); let s = null, me = { x: 0, z: 3, yaw: Math.PI, hp: 1 }, zones = [], next = 0, muted = false;
+const log = t => { $('log').textContent = (t + '\n' + $('log').textContent).slice(0, 900); };
+const L = window.L = new Lobby({ session: () => ({ ...window.mpSession }), unlocked: i => i < 4 || q.has('all'), mute: () => muted = !muted, muted: () => muted, desc: i => `${STUDENTS[i].n}用${STUDENTS[i].w}。測試頁的說明文字，用來看長度變化時排版對不對。`,
+  onStart(x) { s = x; $('play').hidden = false; $('log').textContent = ''; zones = []; me = { x: (x.me % 4) - 1.5, z: 3, yaw: Math.PI, hp: 1 }; if (!x.wired) { x.wired = 1; x.on('me', m => { me.hp = m.hp; log('我的體力 ' + m.hp); }); x.on('event', e => { if (e.t === 'slam') zones.push({ ...e, end: performance.now() + 900 - e.late }); else if (e.t !== 'hit') log(JSON.stringify(e)); }); } }, onEnd() { $('play').hidden = true; s = null; }, onHome() { log('回單人首頁'); L.open(); } });
+if (q.get('dev')) L.device(+q.get('dev'));
+$('atk').onclick = () => s.hit({ d: 50, p: 10, f: 0 }); $('hurt').onclick = () => { me.hp = Math.max(0, me.hp - 60); }; $('near').onclick = () => { const d = s.frame().men.find(m => m.st === 1 && !m.me); if (d) { me.x = d.x + .6; me.z = d.z; } };
+const X = v => 180 + v * 26;
+(function loop() { requestAnimationFrame(loop); if (!s) { L.s?.frame(); return; } s.pose({ ...me, anim: 'idle' }); const f = s.frame(); if (!f || !s) return; /* frame() 裡可能剛好結束這一局 */ const t = performance.now();
+  if (s.isHost && f.st === 'fight' && t > next) { next = t + 2000; const m = f.men[Math.random() * f.men.length | 0]; s.cast({ t: 'slam', x: m.x, z: m.z, r: 1.6, d: 40 }); }
+  g.clearRect(0, 0, 360, 360); for (let i = zones.length; i--;) { const z = zones[i]; if (t > z.end) { zones.splice(i, 1); if (Math.hypot(me.x - z.x, me.z - z.z) < z.r) me.hp = Math.max(0, me.hp - z.d); if (s.isHost) npcSweep(s.co, z, z.d); continue; } g.fillStyle = '#e2382f66'; g.beginPath(); g.arc(X(z.x), X(z.z), z.r * 26, 0, 7); g.fill(); }
+  g.fillStyle = '#1f5a45'; g.fillRect(X(f.boss.x) - 12, X(f.boss.z) - 12, 24, 24); for (const m of f.men) { g.globalAlpha = m.st === 1 ? .4 : m.st === 2 ? .15 : 1; g.fillStyle = m.me ? '#ff7a3c' : STUDENTS[m.role].c; g.beginPath(); g.arc(X(m.x), X(m.z), 9, 0, 7); g.fill(); g.globalAlpha = 1; } 
+  $('info').textContent = `${TEACHERS[f.teacher].n} ${f.st} 老師 ${Math.round(f.boss.hp)}/${f.boss.max}　我 ${Math.round(me.hp)}　${f.paused ? '暫停' : ''}`; })();
+L.open(codeFromUrl()); window.ready = 1;
+</script></body></html>

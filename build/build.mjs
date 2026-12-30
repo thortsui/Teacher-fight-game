@@ -2,7 +2,7 @@
 // 平常改 src/index.html 和 src/game.js，這支會產生網站實際使用的 index.html 和 game.js。
 import {build} from 'esbuild';
 import {minify} from 'html-minifier-terser';
-import {readFile,writeFile} from 'fs/promises';
+import {readFile,writeFile,readdir} from 'fs/promises';
 import {createHash} from 'crypto';
 import {fileURLToPath} from 'url';
 import path from 'path';
@@ -28,5 +28,16 @@ if(had!==chars){const{default:subset}=await import('subset-font'),r=await fetch(
   await writeFile(at('fonts/huninn.woff2'),await subset(Buffer.from(await r.arrayBuffer()),chars,{targetFormat:'woff2'}));await writeFile(at('fonts/chars.txt'),chars);console.log('字型重做',chars.length,'字')}
 const html=raw.replaceAll('__V__',hash(code)).replaceAll('__F__',hash(await readFile(at('fonts/huninn.woff2'))));
 await writeFile(at('game.js'),code);
-await writeFile(at('index.html'),await minify(html,{collapseWhitespace:true,conservativeCollapse:true,removeComments:true,minifyCSS:true,minifyJS:true}));
+const page=await minify(html,{collapseWhitespace:true,conservativeCollapse:true,removeComments:true,minifyCSS:true,minifyJS:true});
+// 離線下載版：要存進手機的檔案或資料夾，之後加新檔案寫在這裡就好（網址有帶 ?v= 的寫在 Q）
+const PACK=['game.js','manifest.webmanifest','fonts/huninn.woff2','icons','audio','vendor'];
+const Q={'game.js':hash(code),'fonts/huninn.woff2':hash(await readFile(at('fonts/huninn.woff2')))};
+const walk=async p=>{const l=await readdir(at(p),{withFileTypes:true}).catch(()=>null);return l?(await Promise.all(l.map(e=>walk(p+'/'+e.name)))).flat():[p]};
+const list=[];for(const p of(await Promise.all(PACK.map(walk))).flat().sort()){const b=await readFile(at(p)),x={u:p+(Q[p]?'?v='+Q[p]:''),s:b.length};
+  if(/\.(js|json|css|svg|html)$/.test(p)&&b.includes(13))throw Error(p+' 是 CRLF 換行，上傳後內容會變，離線版會核對失敗');
+  if(!p.endsWith('.webmanifest'))x.h=createHash('sha256').update(b).digest('hex').slice(0,16);list.push(x)} // manifest 部署時可能被改寫 id，不核對
+const sw=await readFile(at('src/sw.js'),'utf8'),ver=hash(page+sw+JSON.stringify(list)+await readFile(at('manifest.webmanifest'),'utf8'));
+await writeFile(at('index.html'),page.replaceAll('__VER__',ver));
+await writeFile(at('sw.js'),sw.replaceAll('__VER__',ver).replace('__LIST__',()=>JSON.stringify([{u:'./',s:page.length,m:ver},...list])));
+console.log('離線版',ver,list.length+1,'個檔案',(list.reduce((a,f)=>a+f.s,page.length)/1048576).toFixed(1),'MB');
 console.log('game.js',code.length,'字元');

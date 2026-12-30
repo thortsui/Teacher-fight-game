@@ -1,0 +1,4 @@
+// 播放時間軸：房主卡住 1.5 秒之後要能重新對時；平常的延遲、掉包不會誤觸發。用法：node tests/multi_time.mjs
+import { Timeline } from '../src/multi/net.js'; import assert from 'node:assert/strict';
+const run = (freeze, jit) => { const T = new Timeline(); let host = 0, max = 0, resets = 0, bad = 0; for (let t = 0; t < 12000; t += 16) { if (!(t > 500 && t < 500 + freeze)) host += 16; if (t % 64 === 0 && Math.random() > .1) { const p = T.play; T.push({ t: host }, t + 40 + Math.random() * jit); if (T.play < p) resets++; } const q = T.at(t + 40 + jit); if (q && t > 6000) max = Math.max(max, host - (q.b ? q.a.t + (q.b.t - q.a.t) * q.k : q.a.t)); } return { max, resets }; };
+const a = run(1500, 20), b = run(0, 60), c = run(0, 200); console.log(a, b, c); assert.ok(a.max < 700 && a.resets >= 1); assert.ok(b.resets === 0 && b.max < 500); assert.ok(c.max < 700); console.log('時間軸通過');
