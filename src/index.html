@@ -140,7 +140,7 @@ h1{margin:0;font-size:clamp(60px,19vw,116px);line-height:1;font-weight:400;color
 @media(orientation:landscape) and (max-height:560px) and (max-width:760px){#rl_b .go{font-size:16px}#rl_b .go.alt{font-size:15px}}
 
 /* 載入頁：只用 transform 做動畫，程式在忙的時候也不會卡住 */
-#boss .brk{display:flex;align-items:center;gap:6px;width:44%;margin:3px auto 0;font-size:13px;line-height:1}#boss .brk .bar{flex:1;height:8px;border-width:1px}#bbrk{background:#3fb8ff}
+#boss .brk{display:flex;align-items:center;gap:6px;width:44%;margin:7px auto 0;font-size:13px;line-height:1}#boss .brk .bar{flex:1;height:8px;border-width:1px}#bbrk{background:#3fb8ff}
 #rl_bs span{flex-wrap:wrap}#rl_bs i{flex:1 1 calc(20% - 3px)}#rl_bs .x2 i{height:6px;background:#0b2d22}#rl_bs .x2 i.on{background:#ff4a2a}
 #rl_ln{display:flex;justify-content:center;gap:10px;margin-top:6px}#rl_ln button{margin:0!important;background:none;color:var(--chalk);font-size:16px;min-height:34px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
 #rl_c.lk #rl_ds{color:var(--sun)}#rl_b .go:disabled{opacity:.4}
@@ -174,6 +174,8 @@ h1{margin:0;font-size:clamp(60px,19vw,116px);line-height:1;font-weight:400;color
 @media(max-width:430px) and (max-height:700px){#toast{font-size:20px;max-width:94vw}#voteq{top:138px;font-size:17px;padding:4px 10px}#hud:has(#voteq:not([hidden])) #boss{visibility:hidden}#hud:has(#voteq:not([hidden])) #toast{top:222px}#mpd{bottom:auto;top:216px;font-size:16px;padding:4px 12px 7px;max-width:94vw}#hud.down #toast{top:286px!important}#hud.help #toast{visibility:hidden}#menu h1{font-size:36px!important}#rl_st{min-height:112px!important}}
 @media(max-width:350px){#stick{width:112px;height:112px;left:10px}#seq{left:8px}#acts #guard{width:84px;height:84px;right:90px}}
 @media(orientation:landscape) and (max-width:640px){#toast{font-size:17px!important}}
+@media(orientation:landscape) and (max-height:480px){#seq{left:50%;bottom:10px;transform:translateX(-50%)}}
+@media(orientation:landscape) and (max-height:480px) and (max-width:760px){#boss{top:5px!important;font-size:16px}#boss .bar{height:14px}#boss .post{height:8px}#boss .brk{margin-top:5px}#boss .brk .bar{height:8px}}
 @media(max-height:480px){#boss{top:8px}#toast{top:138px!important;font-size:22px;max-width:62vw}#voteq{top:6px;width:46vw;padding:4px 10px;font-size:17px}#hud:has(#voteq:not([hidden])) #boss{visibility:hidden}#mpd{top:auto;bottom:16px;left:43.5%;max-width:37vw;font-size:16px;padding:6px 12px 8px}}
 #ld{position:fixed;inset:0;z-index:99;background:var(--board);overflow:hidden;transition:opacity .4s}
 #ld.off{opacity:0;pointer-events:none}
